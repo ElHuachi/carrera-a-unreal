@@ -1,4 +1,4 @@
-import { History, LogIn, Mountain, Plus, Settings } from 'lucide-react'
+import { History, LogIn, Mountain, Plus, Search, Settings } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatDelta } from './lib/ranks'
 import { byId, dorsal, jersey } from './lib/players'
@@ -12,8 +12,9 @@ import { HistoryView } from './views/HistoryView'
 import { LogView } from './views/LogView'
 import { RaceView } from './views/RaceView'
 import { SettingsView } from './views/SettingsView'
+import { TrackerView } from './views/TrackerView'
 
-type View = 'race' | 'log' | 'history' | 'settings'
+type View = 'race' | 'log' | 'history' | 'settings' | 'tracker'
 
 // Lee ?invitacion=CODIGO una sola vez y lo quita de la barra de direcciones.
 function takeInviteCode(): string | null {
@@ -117,6 +118,7 @@ export default function App() {
   const tabs: { id: View; label: string; icon: typeof Mountain }[] = [
     { id: 'race', label: 'Carrera', icon: Mountain },
     { id: 'history', label: 'Historial', icon: History },
+    { id: 'tracker', label: 'Tracker', icon: Search },
     { id: 'settings', label: 'Ajustes', icon: Settings },
   ]
 
@@ -162,6 +164,7 @@ export default function App() {
           />
         )}
         {view === 'history' && <HistoryView snap={snap} deltas={stats.deltas} me={me} onDelete={(id) => after(() => store.deleteMatch(session!, id))} />}
+        {view === 'tracker' && <TrackerView />}
         {view === 'settings' && (
           <SettingsView
             snap={snap}
