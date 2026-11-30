@@ -2,7 +2,9 @@ import { Copy, Crown, RefreshCw, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ColorPicker, Field, ghostButton, inputClass, PinInput, primaryButton, RankPicker } from '../components/controls'
 import { Bib } from '../components/Bib'
+import { fetchEpicRank } from '../lib/epic'
 import { dorsal, validPin } from '../lib/players'
+import { rankLabel } from '../lib/ranks'
 import { store } from '../lib/store'
 import { MAX_PLAYERS, type Player, type ProfileInput, type Race, type Session, type Snapshot } from '../lib/types'
 
@@ -76,6 +78,56 @@ function ProfileForm({ me, snap, session, hasMatches }: { me: Player; snap: Snap
         </div>
       </Field>
       <SaveButton disabled={!dirty || !value.name.trim()} state={state} />
+    </form>
+  )
+}
+
+// Tu usuario de Epic: con él la web lee tu rango de Fortnite y mueve tu barra sola.
+function EpicForm({ me, session, onSynced }: { me: Player; session: Session; onSynced: () => void }) {
+  const [name, setName] = useState(me.epicName ?? '')
+  const [state, setState] = useState<SaveState>({ kind: 'idle' })
+  const [found, setFound] = useState<string | null>(null)
+  const clean = name.trim()
+  const dirty = clean !== (me.epicName ?? '')
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setFound(null)
+    run(setState, async () => {
+      if (clean) {
+        // Primero comprobamos que la cuenta exista, para no guardar un nombre mal escrito.
+        const epic = await fetchEpicRank(clean)
+        setFound(epic.rank ? `Encontramos a ${epic.displayName}: ${rankLabel(epic.rank.rankIndex, epic.rank.pct)}.` : `Encontramos a ${epic.displayName}, pero todavía no juega Ranked esta temporada.`)
+        await store.setEpicName(session, me.id, epic.displayName)
+      } else {
+        await store.setEpicName(session, me.id, null)
+      }
+      await store.syncRanks()
+      onSynced()
+    })
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field
+        label="Usuario de Epic"
+        hint="Opcional"
+        help="Con tu usuario de Epic, la web lee tu rango de Ranked directo de Fortnite y tu barra se actualiza sola cada pocos minutos. Déjalo vacío para registrar todo a mano."
+      >
+        <input
+          aria-label="Usuario de Epic"
+          value={name}
+          maxLength={32}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Como aparece en Fortnite"
+          onChange={(e) => setName(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      {found && <p className="font-sans font-bold tracking-wide text-up uppercase">{found}</p>}
+      <SaveButton disabled={!dirty || (clean.length > 0 && clean.length < 3)} state={state} />
+      <p className="text-sm text-muted italic">El rango se consulta con la API pública de Osirion (fnapi.osirion.gg), que no es oficial de Epic.</p>
     </form>
   )
 }
@@ -326,7 +378,21 @@ function RaceForm({ race, session, editable }: { race: Race; session: Session | 
   )
 }
 
-export function SettingsView({ snap, me, session, onEnter, onLogout }: { snap: Snapshot; me: Player | null; session: Session | null; onEnter: () => void; onLogout: () => void }) {
+export function SettingsView({
+  snap,
+  me,
+  session,
+  onEnter,
+  onLogout,
+  onSynced,
+}: {
+  snap: Snapshot
+  me: Player | null
+  session: Session | null
+  onEnter: () => void
+  onLogout: () => void
+  onSynced: () => void
+}) {
   return (
     <div className="space-y-14">
       <h1 className="rubric text-[3.2rem] leading-[0.88]">Ajustes</h1>
@@ -341,6 +407,13 @@ export function SettingsView({ snap, me, session, onEnter, onLogout }: { snap: S
         <section className="double-rule space-y-5">
           <h2 className={sectionTitle}>Tu perfil</h2>
           <ProfileForm key={JSON.stringify(me)} me={me} snap={snap} session={session} hasMatches={snap.matches.some((m) => m.playerId === me.id)} />
+        </section>
+      ) : null}
+
+      {me && session ? (
+        <section className="double-rule space-y-5">
+          <h2 className={sectionTitle}>Rango automático</h2>
+          <EpicForm key={me.epicName ?? ''} me={me} session={session} onSynced={onSynced} />
         </section>
       ) : (
         <section className="double-rule space-y-4">

@@ -1,4 +1,5 @@
-import { Check, ChevronDown, Crown, Flame } from 'lucide-react'
+import { Check, ChevronDown, Crown, Flame, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Bib, Marked } from '../components/Bib'
 import { Countdown } from '../components/Countdown'
 import { primaryButton } from '../components/controls'
@@ -74,6 +75,36 @@ function FirstSteps({ snap, me, onLog, onInvite, onEnter }: { snap: Snapshot; me
   )
 }
 
+// Quién tiene la barra conectada a Fortnite y cuándo se revisó por última vez.
+function SyncNote({ snap, me, syncedAt, onSettings }: { snap: Snapshot; me: Player | null; syncedAt: number | null; onSettings: () => void }) {
+  const linked = snap.players.filter((p) => p.epicName)
+  const [, setNow] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+  const mins = syncedAt === null ? null : Math.floor((Date.now() - syncedAt) / 60_000)
+  const ago = mins === null ? 'revisando…' : mins < 1 ? 'revisado hace un momento' : `revisado hace ${mins} min`
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-paper-2 px-3 py-2.5 font-sans text-[0.9rem] font-bold tracking-wide uppercase">
+      <RefreshCw size={16} strokeWidth={2.5} aria-hidden className={`shrink-0 text-cota ${syncedAt === null && linked.length ? 'animate-spin' : ''}`} />
+      {linked.length ? (
+        <span>
+          Se actualiza solo con Fortnite: {linked.map((p) => p.name).join(', ')} · <span className="text-muted">{ago}</span>
+        </span>
+      ) : (
+        <span className="text-muted">Ninguna barra está conectada a Fortnite todavía.</span>
+      )}
+      {me && !me.epicName && (
+        <button type="button" onClick={onSettings} className="ml-auto text-cota underline underline-offset-4 hover:text-ink">
+          Conectar la mía
+        </button>
+      )}
+    </div>
+  )
+}
+
 function HowItWorks({ open }: { open: boolean }) {
   return (
     <details open={open} className="group border-t-[3px] border-b border-ink">
@@ -83,16 +114,17 @@ function HowItWorks({ open }: { open: boolean }) {
       </summary>
       <div className="max-w-prose space-y-5 pb-6 leading-relaxed text-ink/85">
         <p>
-          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">La montaña es la escalera de rangos.</strong> Abajo está Bronce I y en la cima, Unreal. Cada tramo es un rango, y los últimos
-          (Diamante, Élite, Campeón) son más empinados porque cuesta más subirlos.
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">La carrera es la escalera de Ranked.</strong> Se sale de Bronce I y la meta es Unreal. Son 22 escalones: Bronce, Plata, Oro,
+          Platino, Diamante, Élite y As, cada uno con tres divisiones (I, II y III), y al final Unreal.
         </p>
         <p>
           <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong> Por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
           “1 subrango y 40%” significa que hace falta llenar una barra entera y otro 40%.
         </p>
         <p>
-          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong> Cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
-          web calcula sola cuánto subió o bajó cada uno.
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong> Si pusiste tu usuario de Epic en Ajustes, tu barra se actualiza sola con el rango que dice
+          Fortnite. Si no, cada quien registra su partida desde su celular (si juegan en equipo, uno puede registrarla por todos). La web calcula sola
+          cuánto subió o bajó cada uno.
         </p>
         <p>
           <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Gana el primero que llegue a Unreal.</strong> Si se acaba la temporada y nadie llega, gana el primer lugar de la tabla.
@@ -106,6 +138,7 @@ export function RaceView({
   snap,
   stats,
   me,
+  syncedAt,
   onLog,
   onInvite,
   onEnter,
@@ -113,6 +146,7 @@ export function RaceView({
   snap: Snapshot
   stats: Stats
   me: Player | null
+  syncedAt: number | null
   onLog: () => void
   onInvite: () => void
   onEnter: () => void
@@ -212,6 +246,7 @@ export function RaceView({
         <figcaption className="max-w-prose text-[0.95rem] leading-snug text-muted italic">
           Cada barra es un jugador y avanza de izquierda a derecha por los niveles. Quien llegue primero al final, a Unreal, gana.
         </figcaption>
+        <SyncNote snap={snap} me={me} syncedAt={syncedAt} onSettings={onInvite} />
       </figure>
 
       <section aria-labelledby="ranking" className="double-rule space-y-1">

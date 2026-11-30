@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowUp, Trash2, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, RefreshCw, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { formatDelta, rankAt, rankLabel, RANKS, score } from '../lib/ranks'
+import { SYNC_NOTE } from '../lib/epic'
 import type { Match, Player } from '../lib/types'
 import { Bib } from './Bib'
 
@@ -9,6 +10,7 @@ export function MatchRow({ match, player, number, delta, onDelete }: { match: Ma
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const time = new Date(match.playedAt).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+  const synced = match.placement === null
   const win = match.placement === 1
   const prev = rankAt(score(match.rankIndex, match.pct) - delta).rankIndex
   const rankChange = prev === match.rankIndex ? null : prev < match.rankIndex ? 'up' : 'down'
@@ -20,11 +22,19 @@ export function MatchRow({ match, player, number, delta, onDelete }: { match: Ma
         <Bib player={player} number={number} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2 font-sans text-[1.2rem] leading-tight font-extrabold uppercase">
-            <span className={win ? 'text-cota' : undefined}>{win ? 'Victoria' : `${match.placement}º lugar`}</span>
-            <span className="text-muted">·</span>
-            <span>
-              {match.kills} {match.kills === 1 ? 'elim.' : 'elims.'}
-            </span>
+            {synced ? (
+              <span className="inline-flex items-center gap-1.5">
+                <RefreshCw size={16} strokeWidth={2.75} aria-hidden className="self-center text-cota" /> Rango de Fortnite
+              </span>
+            ) : (
+              <>
+                <span className={win ? 'text-cota' : undefined}>{win ? 'Victoria' : `${match.placement}º lugar`}</span>
+                <span className="text-muted">·</span>
+                <span>
+                  {match.kills} {match.kills === 1 ? 'elim.' : 'elims.'}
+                </span>
+              </>
+            )}
             {match.togetherGroup && (
               <span className="inline-flex items-center gap-1 self-center text-sm font-bold tracking-wide text-muted">
                 <Users size={14} strokeWidth={2.5} aria-hidden /> en equipo
@@ -33,7 +43,8 @@ export function MatchRow({ match, player, number, delta, onDelete }: { match: Ma
           </p>
           <p className="mt-0.5 truncate text-[0.95rem] text-muted">
             {player.name} · {rankLabel(match.rankIndex, match.pct)} · {time}
-            {match.note && <span className="italic"> · “{match.note}”</span>}
+            {match.note && match.note !== SYNC_NOTE && <span className="italic"> · “{match.note}”</span>}
+            {synced && <span> · se actualizó solo</span>}
           </p>
           {rankChange && (
             <p className={`mt-0.5 font-sans text-sm font-bold tracking-wide uppercase ${tone}`}>

@@ -4,6 +4,7 @@ import { formatDelta } from './lib/ranks'
 import { byId, dorsal, jersey } from './lib/players'
 import { Bib } from './components/Bib'
 import { primaryButton } from './components/controls'
+import { SYNC_EVERY_MS } from './lib/epic'
 import { computeStats } from './lib/stats'
 import { readSession, store, writeSession } from './lib/store'
 import type { Session, Snapshot } from './lib/types'
@@ -57,6 +58,40 @@ export default function App() {
     const t = setTimeout(() => setToast(null), 3200)
     return () => clearTimeout(t)
   }, [toast])
+
+  // Rango automático: si alguien tiene usuario de Epic, cada pocos minutos se consulta Fortnite y se mueven las barras.
+  const [syncedAt, setSyncedAt] = useState<number | null>(null)
+  const linked = snap?.players.filter((p) => p.epicName).map((p) => `${p.id}:${p.epicName}`).join('|') ?? ''
+  useEffect(() => {
+    if (!linked) return
+    let cancelled = false
+    let running = false
+    const tick = async () => {
+      if (running || document.hidden) return
+      running = true
+      try {
+        const r = await store.syncRanks()
+        if (cancelled || !r.available) return
+        setSyncedAt(Date.now())
+        if (r.updated > 0) {
+          setToast(r.updated === 1 ? 'Rango actualizado desde Fortnite' : `${r.updated} rangos actualizados desde Fortnite`)
+          if (store.mode === 'supabase') reload()
+        }
+      } catch {
+        // Sin conexión o Osirion caído: se reintenta en la siguiente vuelta.
+      } finally {
+        running = false
+      }
+    }
+    tick()
+    const id = setInterval(tick, SYNC_EVERY_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [linked, reload])
 
   const stats = useMemo(() => (snap ? computeStats(snap) : null), [snap])
   const me = snap && session ? (byId(snap.players, session.playerId) ?? null) : null
@@ -149,7 +184,7 @@ export default function App() {
       </header>
 
       <main className="panel px-4 pt-7 pb-9 sm:px-8 sm:pt-9">
-        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} />}
+        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} />}
         {view === 'log' && me && session && (
           <LogView
             snap={snap}
@@ -167,6 +202,7 @@ export default function App() {
         {view === 'tracker' && <TrackerView />}
         {view === 'settings' && (
           <SettingsView
+            onSynced={reload}
             snap={snap}
             me={me}
             session={session}

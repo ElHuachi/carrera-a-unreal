@@ -8,6 +8,8 @@ export interface Player {
   startPct: number
   isOrganizer: boolean
   createdAt: string
+  /** Usuario de Epic: si lo tiene, su rango se lee solo desde Fortnite (api/sincronizar). */
+  epicName: string | null
 }
 
 export interface Race {
@@ -19,7 +21,8 @@ export interface Match {
   id: string
   playerId: string
   playedAt: string
-  placement: number
+  /** null = partida sincronizada sola desde Fortnite (no se sabe el lugar). */
+  placement: number | null
   kills: number
   rankIndex: number
   pct: number
@@ -60,3 +63,10 @@ export interface ProfileInput {
 }
 
 export const MAX_PLAYERS = 6
+
+/** Resultado de consultar el rango de una cuenta de Epic. */
+export interface EpicRank {
+  accountId: string
+  displayName: string
+  rank: { rankIndex: number; pct: number; updatedAt: string } | null
+}

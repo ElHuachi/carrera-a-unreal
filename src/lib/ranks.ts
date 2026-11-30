@@ -2,15 +2,20 @@ import type { Match, Player } from './types'
 
 const DIVISIONS = ['I', 'II', 'III']
 
-export const TIERS = ['Bronce', 'Plata', 'Oro', 'Platino', 'Diamante', 'Élite', 'Campeón', 'Unreal'] as const
+export const TIERS = ['Bronce', 'Plata', 'Oro', 'Platino', 'Diamante', 'Élite', 'As', 'Unreal'] as const
 
-// Los 18 escalones de Ranked Zero Build, de Bronce I (0) a Unreal (17).
+// Los 22 escalones de Ranked (temporada de noviembre de 2026): de Bronce I (0) a Unreal (21).
+// Coinciden uno a uno con las divisiones que regresa la API de Osirion para "ranked-br-combined".
 export const RANKS: { name: string; tier: (typeof TIERS)[number] }[] = [
-  ...TIERS.slice(0, 5).flatMap((tier) => DIVISIONS.map((d) => ({ name: `${tier} ${d}`, tier }))),
-  { name: 'Élite', tier: 'Élite' },
-  { name: 'Campeón', tier: 'Campeón' },
+  ...TIERS.slice(0, 7).flatMap((tier) => DIVISIONS.map((d) => ({ name: `${tier} ${d}`, tier }))),
   { name: 'Unreal', tier: 'Unreal' },
 ]
+
+// Escalera vieja de 18 (Élite y Campeón de un solo escalón) → escalera de 22.
+export function fromLegacyRank(index: number): number {
+  if (index <= 15) return index
+  return index === 16 ? 18 : 21
+}
 
 export const UNREAL = RANKS.length - 1
 export const MAX_SCORE = UNREAL * 100

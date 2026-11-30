@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { COLOR_IDS, sameName, validPin } from './players'
-import { UNREAL } from './ranks'
+import { fetchEpicRank, syncedMatch } from './epic'
+import { fromLegacyRank, UNREAL } from './ranks'
 import { MAX_PLAYERS, type JoinInput, type Match, type NewMatch, type Player, type ProfileInput, type Race, type Session, type Snapshot } from './types'
 
 export interface Store {
@@ -18,7 +19,18 @@ export interface Store {
   getInvite(session: Session): Promise<string>
   resetInvite(session: Session): Promise<string>
   removePlayer(session: Session, playerId: string): Promise<void>
+  /** Guarda (o borra, con null) el usuario de Epic de un corredor. Tú el tuyo; el organizador, el de cualquiera. */
+  setEpicName(session: Session, playerId: string, epicName: string | null): Promise<void>
+  /** Lee el rango de Fortnite de todos los que tienen usuario de Epic y guarda los cambios. Regresa cuántos subieron o bajaron. */
+  syncRanks(): Promise<SyncResult>
   subscribe(onChange: () => void): () => void
+}
+
+export interface SyncResult {
+  /** false cuando la sincronización no está disponible (p. ej. falta configurar el servidor). */
+  available: boolean
+  updated: number
+  errors: string[]
 }
 
 const EMPTY_RACE: Race = { seasonEnd: null, stake: '' }
@@ -70,6 +82,8 @@ interface LocalData {
   pins: Record<string, string>
   attempts: Record<string, { failed: number; lockedUntil: number }>
   tokens: Record<string, string>
+  /** Versión de la escalera de rangos con la que se guardaron los datos (18 la vieja, 22 la actual). */
+  ladder?: number
 }
 
 async function hashPin(playerId: string, pin: string): Promise<string> {
@@ -80,11 +94,27 @@ async function hashPin(playerId: string, pin: string): Promise<string> {
 function readLocal(): LocalData {
   try {
     const raw = localStorage.getItem(LOCAL_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) return upgradeLocal(JSON.parse(raw))
   } catch {
     // Datos corruptos o almacenamiento bloqueado: empezamos de cero.
   }
-  return { snap: { players: [], race: { ...EMPTY_RACE }, matches: [] }, inviteCode: randomHex(6), pins: {}, attempts: {}, tokens: {} }
+  return { snap: { players: [], race: { ...EMPTY_RACE }, matches: [] }, inviteCode: randomHex(6), pins: {}, attempts: {}, tokens: {}, ladder: 22 }
+}
+
+// Datos guardados con la escalera vieja de 18 rangos: los pasamos a la de 22 una sola vez.
+function upgradeLocal(data: LocalData): LocalData {
+  if (data.ladder !== 22) {
+    for (const p of data.snap.players) p.startRank = fromLegacyRank(p.startRank)
+    for (const m of data.snap.matches) m.rankIndex = fromLegacyRank(m.rankIndex)
+    data.ladder = 22
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(data))
+    } catch {
+      // Si no se puede guardar, se vuelve a convertir la próxima vez.
+    }
+  }
+  for (const p of data.snap.players) p.epicName ??= null
+  return data
 }
 
 function createLocalStore(): Store {
@@ -127,6 +157,7 @@ function createLocalStore(): Store {
         startPct: input.startPct,
         isOrganizer: first,
         createdAt: new Date().toISOString(),
+        epicName: null,
       }
       players.push(player)
       data.pins[player.id] = await hashPin(player.id, input.pin)
@@ -226,6 +257,43 @@ function createLocalStore(): Store {
       delete data.pins[playerId]
       save(data)
     },
+    async setEpicName(session, playerId, epicName) {
+      const data = readLocal()
+      const me = whoIs(data, session)
+      if (playerId !== me.id && !me.isOrganizer) throw new Error('Solo puedes cambiar tu propio usuario de Epic.')
+      const target = data.snap.players.find((p) => p.id === playerId)
+      if (!target) throw new Error('Ese corredor ya no está en la carrera.')
+      const clean = epicName?.trim() || null
+      if (clean && (clean.length < 3 || clean.length > 32)) throw new Error('El usuario de Epic tiene que tener entre 3 y 32 caracteres.')
+      target.epicName = clean
+      save(data)
+    },
+    // Sin servidor de datos, cada navegador consulta y guarda por su cuenta.
+    async syncRanks() {
+      const result: SyncResult = { available: true, updated: 0, errors: [] }
+      const linked = readLocal().snap.players.filter((p) => p.epicName)
+      const found = await Promise.all(
+        linked.map((p) =>
+          fetchEpicRank(p.epicName!).then(
+            (r) => ({ id: p.id, rank: r.rank }),
+            (e: Error) => {
+              result.errors.push(`${p.name}: ${e.message}`)
+              return null
+            },
+          ),
+        ),
+      )
+      const data = readLocal()
+      for (const f of found) {
+        const player = f && data.snap.players.find((p) => p.id === f.id)
+        const match = player ? syncedMatch(player, data.snap.matches, f.rank) : null
+        if (!match) continue
+        data.snap.matches.push({ ...match, id: crypto.randomUUID(), createdBy: null })
+        result.updated++
+      }
+      if (result.updated) save(data)
+      return result
+    },
     subscribe(onChange) {
       listeners.add(onChange)
       const onStorage = (e: StorageEvent) => e.key === LOCAL_KEY && onChange()
@@ -249,13 +317,14 @@ interface PlayerRow {
   start_pct: number
   is_organizer: boolean
   created_at: string
+  epic_name: string | null
 }
 
 interface MatchRow {
   id: string
   player_id: string
   played_at: string
-  placement: number
+  placement: number | null
   kills: number
   rank_index: number
   pct: number
@@ -272,6 +341,7 @@ const toPlayer = (r: PlayerRow): Player => ({
   startPct: r.start_pct,
   isOrganizer: r.is_organizer,
   createdAt: r.created_at,
+  epicName: r.epic_name ?? null,
 })
 
 const toMatch = (r: MatchRow): Match => ({
@@ -374,6 +444,22 @@ function createSupabaseStore(db: SupabaseClient): Store {
     resetInvite: (s) => rpc<string>('reset_invite', { p_token: s.token }),
     async removePlayer(s, playerId) {
       await rpc('remove_player', { p_token: s.token, p_player: playerId })
+    },
+    async setEpicName(s, playerId, epicName) {
+      await rpc('set_epic_name', { p_token: s.token, p_player: playerId, p_epic_name: epicName?.trim() || null })
+    },
+    // Con Supabase la sincronización la hace el servidor (api/sincronizar), que es el único que puede escribir el rango.
+    async syncRanks() {
+      const res = await fetch('/api/sincronizar', { method: 'POST' }).catch(() => null)
+      if (!res || res.status === 404 || res.status === 501) return { available: false, updated: 0, errors: [] }
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) return { available: true, updated: 0, errors: [body.error ?? 'No se pudo sincronizar.'] }
+      const results: { status: string; message?: string }[] = body.results ?? []
+      return {
+        available: true,
+        updated: results.filter((r) => r.status === 'actualizado').length,
+        errors: results.filter((r) => r.status === 'error').map((r) => r.message ?? 'Error'),
+      }
     },
     subscribe(onChange) {
       const channel = db

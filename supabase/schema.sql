@@ -14,17 +14,21 @@ create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.race (
   id int primary key default 1 check (id = 1),
   season_end date,
-  stake text not null default ''
+  stake text not null default '',
+  ladder int not null default 22,          -- escalera de rangos: 22 escalones (Bronce I = 0 … Unreal = 21)
+  last_sync_at timestamptz                 -- última sincronización con Osirion (api/sincronizar)
 );
 
 create table if not exists public.players (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 16),
   color text not null check (color in ('amarillo', 'magenta', 'cian', 'lima', 'naranja', 'violeta')),
-  start_rank int not null default 0 check (start_rank between 0 and 17),
+  start_rank int not null default 0 check (start_rank between 0 and 21),
   start_pct int not null default 0 check (start_pct between 0 and 99),
   is_organizer boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  epic_name text check (char_length(epic_name) between 3 and 32),  -- usuario de Epic para leer su rango solo
+  epic_account_id text
 );
 create unique index if not exists players_name_unique on public.players (lower(name));
 create unique index if not exists players_color_unique on public.players (color);
@@ -33,9 +37,9 @@ create table if not exists public.matches (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references public.players (id) on delete cascade,
   played_at timestamptz not null default now(),
-  placement int not null check (placement between 1 and 100),
+  placement int check (placement between 1 and 100),  -- null = partida sincronizada sola desde Fortnite
   kills int not null default 0 check (kills between 0 and 99),
-  rank_index int not null check (rank_index between 0 and 17),
+  rank_index int not null check (rank_index between 0 and 21),
   pct int not null default 0 check (pct between 0 and 99),
   together_group uuid,
   note text not null default '' check (char_length(note) <= 120),
@@ -118,7 +122,7 @@ begin
   if exists (select 1 from public.players where color = p_color and id is distinct from p_self) then
     raise exception 'Ese color ya lo tiene otro corredor. Elige uno libre.';
   end if;
-  if p_rank not between 0 and 17 or p_pct not between 0 and 99 then
+  if p_rank not between 0 and 21 or p_pct not between 0 and 99 then
     raise exception 'El rango de salida no es válido.';
   end if;
 end $$;
@@ -279,7 +283,7 @@ begin
 end $$;
 
 grant execute on function public.join_race, public.login, public.logout, public.add_matches, public.delete_match,
-  public.update_profile, public.admin_update_profile, public.save_race, public.get_invite, public.reset_invite, public.remove_player to anon, authenticated;
+  public.update_profile, public.save_race, public.get_invite, public.reset_invite, public.remove_player to anon, authenticated;
 
 -- ---------- Funciones de administrador (organizador) ----------
 
@@ -296,3 +300,26 @@ begin
     update public.player_secrets set pin_hash = crypt(p_new_pin, gen_salt('bf')) where player_id = p_player;
   end if;
 end $$;
+grant execute on function public.admin_update_profile to anon, authenticated;
+
+-- ---------- Rango automático desde Fortnite ----------
+
+-- Guardar (o borrar, con texto vacío) el usuario de Epic. Cada quien el suyo; el organizador, el de cualquiera.
+create or replace function public.set_epic_name(p_token text, p_player uuid, p_epic_name text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me public.players := public._token_player(p_token);
+  v_name text := nullif(trim(coalesce(p_epic_name, '')), '');
+begin
+  if p_player <> v_me.id and not v_me.is_organizer then
+    raise exception 'Solo puedes cambiar tu propio usuario de Epic.';
+  end if;
+  if v_name is not null and char_length(v_name) not between 3 and 32 then
+    raise exception 'El usuario de Epic tiene que tener entre 3 y 32 caracteres.';
+  end if;
+  update public.players set epic_name = v_name, epic_account_id = null where id = p_player;
+  if not found then
+    raise exception 'Ese corredor ya no está en la carrera.';
+  end if;
+end $$;
+grant execute on function public.set_epic_name to anon, authenticated;

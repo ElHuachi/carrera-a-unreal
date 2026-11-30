@@ -10,8 +10,8 @@ export const TIER_STYLE = [
   { name: 'Oro', short: 'Oro', color: '#efb420', divisions: 3 },
   { name: 'Platino', short: 'Plt', color: '#35c2b4', divisions: 3 },
   { name: 'Diamante', short: 'Dia', color: '#4f7df0', divisions: 3 },
-  { name: 'Élite', short: 'Éli', color: '#8a5cf6', divisions: 1 },
-  { name: 'Campeón', short: 'Cam', color: '#f0573a', divisions: 1 },
+  { name: 'Élite', short: 'Éli', color: '#8a5cf6', divisions: 3 },
+  { name: 'As', short: 'As', color: '#f0573a', divisions: 3 },
 ] as const
 
 const FIRST_RANK = TIER_STYLE.reduce<number[]>((acc, _t, i) => [...acc, i === 0 ? 0 : acc[i - 1] + TIER_STYLE[i - 1].divisions], [])
