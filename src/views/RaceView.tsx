@@ -79,21 +79,21 @@ function HowItWorks({ open }: { open: boolean }) {
         Reglamento de la carrera
         <ChevronDown size={24} strokeWidth={2.5} aria-hidden className="transition-transform group-open:rotate-180" />
       </summary>
-      <div className="max-w-prose space-y-3 pb-6 leading-relaxed text-ink/85">
+      <div className="max-w-prose space-y-5 pb-6 leading-relaxed text-ink/85">
         <p>
-          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">La montaña es la escalera de rangos.</strong> Abajo está Bronce I y en la cima, Unreal. Cada tramo es un rango, y los últimos
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">La montaña es la escalera de rangos.</strong> Abajo está Bronce I y en la cima, Unreal. Cada tramo es un rango, y los últimos
           (Diamante, Élite, Campeón) son más empinados porque cuesta más subirlos.
         </p>
         <p>
-          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong>, por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong>, por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
           “1 subrango y 40%” significa que hace falta llenar una barra entera y otro 40%.
         </p>
         <p>
-          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong>, cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong>, cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
           web calcula sola cuánto subió o bajó cada uno.
         </p>
         <p>
-          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Gana el primero que llegue a Unreal.</strong> Si se acaba la temporada y nadie llega, gana el primer lugar de la tabla.
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Gana el primero que llegue a Unreal.</strong> Si se acaba la temporada y nadie llega, gana el primer lugar de la tabla.
         </p>
       </div>
     </details>
