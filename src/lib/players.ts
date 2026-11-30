@@ -16,7 +16,13 @@ export const jersey = (p: Pick<Player, 'color'>) => JERSEYS[p.color] ?? JERSEYS.
 
 export const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase()
 
-export const byId = (players: Player[], id: string | null | undefined) => players.find((p) => p.id === id)
+// Número de dorsal: orden de llegada a la carrera, empezando en 1.
+export function dorsal(players: Player[], id: string): number {
+  const order = [...players].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  return order.findIndex((p) => p.id === id) + 1
+}
+
+export const byId =(players: Player[], id: string | null | undefined) => players.find((p) => p.id === id)
 
 export const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase('es-MX') === b.trim().toLocaleLowerCase('es-MX')
 

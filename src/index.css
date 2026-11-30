@@ -1,65 +1,106 @@
 @import 'tailwindcss';
-@import '@fontsource/barlow-condensed/600.css';
-@import '@fontsource/barlow-condensed/700.css';
-@import '@fontsource/barlow-condensed/800.css';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/big-shoulders-display';
+@import '@fontsource/big-shoulders-text/500';
+@import '@fontsource/big-shoulders-text/600';
+@import '@fontsource/big-shoulders-text/700';
+@import '@fontsource/big-shoulders-text/800';
+@import '@fontsource-variable/newsreader/opsz';
+@import '@fontsource-variable/newsreader/opsz-italic';
 
+/*
+ * Libro de ruta: la guía impresa que reciben los equipos antes de una etapa.
+ * Papel de periódico, tinta casi negra, filetes finos y el rojo de las cotas.
+ * Los colores de cada corredor (maillots) viven en lib/players.ts.
+ */
 @theme {
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
+  --font-sans: 'Big Shoulders Text', 'Arial Narrow', sans-serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
 
-  /* Asfalto de noche: azul tinta, nunca negro puro */
-  --color-ink: #0f1a2b;
-  --color-ink-2: #15233a;
-  --color-ink-3: #1d2f4c;
-  --color-line: #2a3f60;
-  --color-fg: #eaf0f8;
-  --color-muted: #9aabc4;
+  --color-paper: #f2ead8;
+  --color-paper-2: #e9dfc8;
+  --color-paper-3: #ddd0b2;
+  --color-rule: #b8a98a;
+  --color-ink: #1c1915;
+  --color-muted: #5f5648;
 
-  /* Maillots */
-  --color-p1: #ffd21f;
-  --color-on-p1: #1c1600;
-  --color-p2: #ff52a8;
-  --color-on-p2: #24000f;
+  /* Rojo de cota: cima, kilómetros, avisos. Poco y con intención. */
+  --color-cota: #c7322a;
 
-  --color-up: #52e391;
-  --color-down: #ff7366;
+  --color-up: #1d6b38;
+  --color-down: #b3261e;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background: var(--color-ink);
-    color: var(--color-fg);
-    font-family: var(--font-sans);
+    color-scheme: light;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-optical-sizing: auto;
     -webkit-tap-highlight-color: transparent;
-    font-feature-settings: 'tnum' 1;
+    font-variant-numeric: tabular-nums lining-nums;
   }
   body {
     min-height: 100dvh;
-    background: var(--color-ink);
+    /* Grano de papel: ruido muy suave para que el fondo no sea un plano digital. */
+    background-color: var(--color-paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
   }
   ::selection {
-    background: var(--color-p1);
-    color: var(--color-on-p1);
+    background: var(--color-ink);
+    color: var(--color-paper);
   }
   input,
   textarea {
-    caret-color: var(--color-p1);
+    caret-color: var(--color-cota);
   }
   :focus-visible {
-    outline: 2px solid var(--color-fg);
+    outline: 2px solid var(--color-cota);
     outline-offset: 2px;
-    border-radius: 6px;
   }
   * {
-    scrollbar-color: var(--color-line) transparent;
+    scrollbar-color: var(--color-rule) transparent;
   }
   button:not(:disabled) {
     cursor: pointer;
   }
   input[type='range'] {
-    accent-color: var(--color-fg);
+    accent-color: var(--color-ink);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+}
+
+@layer components {
+  /* Etiqueta de sección del libro de ruta: mayúsculas condensadas con filete debajo. */
+  .rubric {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.95;
+  }
+  /* Doble filete de imprenta: grueso + fino. */
+  .double-rule {
+    border-top: 3px solid var(--color-ink);
+    box-shadow: 0 4px 0 -3px var(--color-ink);
+    padding-top: 0.75rem;
+  }
+  /* Marcatextos con el color de cada corredor: así el nombre se lee en tinta sobre papel. */
+  .marker {
+    background: linear-gradient(transparent 52%, var(--m) 52%, var(--m) 92%, transparent 92%);
+    padding-inline: 0.08em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 }
 

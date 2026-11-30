@@ -1,7 +1,9 @@
 import { History, LogIn, Mountain, Plus, Settings } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatDelta } from './lib/ranks'
-import { byId, jersey } from './lib/players'
+import { byId, dorsal, jersey } from './lib/players'
+import { Bib } from './components/Bib'
+import { primaryButton } from './components/controls'
 import { computeStats } from './lib/stats'
 import { readSession, store, writeSession } from './lib/store'
 import type { Session, Snapshot } from './lib/types'
@@ -80,9 +82,9 @@ export default function App() {
   if (loadError && !snap)
     return (
       <main className="mx-auto max-w-md space-y-4 px-4 py-16">
-        <h1 className="font-display text-4xl font-extrabold uppercase">No se pudo cargar la carrera</h1>
+        <h1 className="rubric text-5xl">No se pudo cargar la carrera</h1>
         <p className="text-muted">{loadError}</p>
-        <button type="button" onClick={reload} className="min-h-11 rounded-xl bg-fg px-5 font-display text-lg font-bold text-ink uppercase">
+        <button type="button" onClick={reload} className={primaryButton}>
           Reintentar
         </button>
       </main>
@@ -118,20 +120,28 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-2xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32">
-      <header className="mb-8 flex items-center justify-between gap-4">
-        <button type="button" onClick={() => go('race')} className="font-display text-xl font-extrabold tracking-wide uppercase">
-          Carrera a <span className="text-p1">Unreal</span>
-        </button>
-        <span className="flex items-center gap-2 rounded-full px-3 py-1 font-display text-sm font-semibold tracking-wide text-muted uppercase ring-1 ring-line">
+      <header className="mb-9">
+        <div className="flex items-end justify-between gap-3 border-b-[3px] border-ink pb-2.5">
+          <button type="button" onClick={() => go('race')} className="text-left font-display text-[2.35rem] leading-[0.82] font-black tracking-[-0.01em] uppercase">
+            Carrera
+            <br />a Unreal
+          </button>
           {me ? (
-            <>
-              <span aria-hidden className="size-2.5 rounded-full" style={{ background: jersey(me).hex }} />
-              {me.name}
-            </>
+            <span className="flex items-center gap-2.5">
+              <span className="text-right font-sans leading-tight">
+                <span className="block text-xs font-bold tracking-[0.12em] text-muted uppercase">Corredor</span>
+                <span className="block text-lg font-extrabold uppercase">{me.name}</span>
+              </span>
+              <Bib player={me} number={dorsal(snap.players, me.id)} />
+            </span>
           ) : (
-            'Solo viendo'
+            <span className="font-sans text-sm font-bold tracking-[0.12em] text-muted uppercase">Solo viendo</span>
           )}
-        </span>
+        </div>
+        <div className="mt-[3px] flex justify-between gap-3 border-t border-ink pt-1.5 font-sans text-[0.8rem] font-bold tracking-[0.1em] text-muted uppercase">
+          <span>Ranked Zero Build · Bronce → Unreal</span>
+          <span className="shrink-0">{new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}</span>
+        </div>
       </header>
 
       <main>
@@ -167,37 +177,38 @@ export default function App() {
       </main>
 
       {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md rounded-xl bg-fg px-4 py-3 text-center font-display text-lg font-bold text-ink uppercase shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+        <div role="status" className="fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md bg-ink px-4 py-3 text-center font-display text-2xl font-extrabold text-paper uppercase shadow-[0_10px_24px_-6px_rgb(40_30_15/0.45)]">
           {toast}
         </div>
       )}
 
       {view !== 'log' && (
-        <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
-          <div className="mx-auto flex max-w-2xl items-center gap-2">
+        <nav className="fixed inset-x-0 bottom-0 z-10 border-t-[3px] border-ink bg-paper/95 px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-1px_0_0_var(--color-paper),0_-2px_0_0_var(--color-ink)] backdrop-blur-sm">
+          <div className="mx-auto flex max-w-2xl items-center gap-1">
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => go(id)}
                 aria-current={view === id ? 'page' : undefined}
-                className={`flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-xs font-medium transition-colors ${view === id ? 'text-fg' : 'text-muted hover:text-fg'}`}
+                className={`relative flex min-h-12 min-w-15 flex-col items-center justify-center gap-0.5 px-2 font-sans text-[0.8rem] font-extrabold tracking-[0.08em] uppercase transition-colors ${view === id ? 'text-ink' : 'text-muted hover:text-ink'}`}
               >
-                <Icon size={20} aria-hidden />
+                <Icon size={20} strokeWidth={view === id ? 2.5 : 2} aria-hidden />
                 {label}
+                {view === id && <span aria-hidden className="absolute inset-x-2 -top-1.5 h-[3px] bg-cota" />}
               </button>
             ))}
             {me ? (
               <button
                 type="button"
                 onClick={() => go('log')}
-                className="ml-auto flex min-h-12 items-center gap-2 rounded-xl px-5 font-display text-lg font-extrabold uppercase"
-                style={{ background: jersey(me).hex, color: jersey(me).onHex }}
+                className="ml-auto flex min-h-12 items-center gap-2 px-5 font-display text-[1.4rem] font-black text-ink uppercase ring-2 ring-ink transition-transform active:translate-y-px"
+                style={{ background: jersey(me).hex }}
               >
-                <Plus size={20} aria-hidden /> Registrar
+                <Plus size={22} strokeWidth={3} aria-hidden /> Registrar
               </button>
             ) : (
-              <button type="button" onClick={enter} className="ml-auto flex min-h-12 items-center gap-2 rounded-xl bg-fg px-5 font-display text-lg font-extrabold text-ink uppercase">
+              <button type="button" onClick={enter} className={`ml-auto ${primaryButton}`}>
                 <LogIn size={20} aria-hidden /> Entrar
               </button>
             )}

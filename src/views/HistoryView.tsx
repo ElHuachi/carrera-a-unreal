@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Chip } from '../components/controls'
 import { MatchRow } from '../components/MatchRow'
 import { sortByDate } from '../lib/ranks'
-import { byId, jersey } from '../lib/players'
+import { byId, dorsal, jersey } from '../lib/players'
 import type { Player, Snapshot } from '../lib/types'
 
 // 'all', 'team' o el id de un corredor.
@@ -22,12 +22,12 @@ export function HistoryView({ snap, deltas, me, onDelete }: { snap: Snapshot; de
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div className="space-y-2">
-        <h1 className="font-display text-4xl font-extrabold uppercase">Historial</h1>
+        <h1 className="rubric text-[3.2rem] leading-[0.88]">Historial</h1>
         <p className="text-muted">Todas las partidas de la carrera. Solo puedes borrar las que registraste tú.</p>
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
         <Chip active={filter === 'all'} onClick={() => setFilter('all')}>
           Todas ({snap.matches.length})
         </Chip>
@@ -53,12 +53,12 @@ export function HistoryView({ snap, deltas, me, onDelete }: { snap: Snapshot; de
       ) : (
         [...days].map(([day, matches]) => (
           <section key={day}>
-            <h2 className="pt-2 font-display text-lg font-bold text-muted uppercase">{day}</h2>
-            <ul className="divide-y divide-line">
+            <h2 className="double-rule rubric text-[1.4rem] first-letter:uppercase">{day}</h2>
+            <ul className="divide-y divide-ink/25">
               {matches.map((m) => {
                 const p = byId(snap.players, m.playerId)
                 if (!p) return null
-                return <MatchRow key={m.id} match={m} player={p} delta={deltas.get(m.id) ?? 0} onDelete={me && m.createdBy === me.id ? () => onDelete(m.id) : undefined} />
+                return <MatchRow key={m.id} match={m} player={p} number={dorsal(snap.players, p.id)} delta={deltas.get(m.id) ?? 0} onDelete={me && m.createdBy === me.id ? () => onDelete(m.id) : undefined} />
               })}
             </ul>
           </section>

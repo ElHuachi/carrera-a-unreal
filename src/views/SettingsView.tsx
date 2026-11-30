@@ -1,22 +1,22 @@
 import { Copy, Crown, RefreshCw, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ColorPicker, Field, PinInput, RankPicker } from '../components/controls'
-import { initial, jersey, validPin } from '../lib/players'
+import { ColorPicker, Field, ghostButton, inputClass, PinInput, primaryButton, RankPicker } from '../components/controls'
+import { Bib } from '../components/Bib'
+import { dorsal, validPin } from '../lib/players'
 import { store } from '../lib/store'
 import { MAX_PLAYERS, type Player, type ProfileInput, type Race, type Session, type Snapshot } from '../lib/types'
 
-const inputClass = 'w-full rounded-xl bg-ink-2 px-4 py-3 ring-1 ring-line outline-none placeholder:text-muted focus:ring-fg'
-const sectionTitle = 'font-display text-2xl font-bold uppercase'
+const sectionTitle = 'rubric text-[1.9rem]'
 
 type SaveState = { kind: 'idle' | 'saving' | 'saved' } | { kind: 'error'; message: string }
 
 function SaveButton({ disabled, state }: { disabled: boolean; state: SaveState }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="submit" disabled={disabled || state.kind === 'saving'} className="min-h-11 rounded-xl bg-fg px-5 font-display text-lg font-bold text-ink uppercase disabled:opacity-40">
+      <button type="submit" disabled={disabled || state.kind === 'saving'} className={primaryButton}>
         {state.kind === 'saving' ? 'Guardando…' : 'Guardar cambios'}
       </button>
-      {state.kind === 'saved' && disabled && <span className="text-sm text-up">Guardado</span>}
+      {state.kind === 'saved' && disabled && <span className="font-sans font-bold tracking-wide text-up uppercase">Guardado</span>}
       {state.kind === 'error' && (
         <span role="alert" className="text-sm text-down">
           {state.message}
@@ -97,7 +97,7 @@ function InviteBox({ session }: { session: Session }) {
       <p className="text-muted">
         Manda este link a tus amigos por WhatsApp o Discord. Al abrirlo, cada quien pone su nombre, su color y un PIN. Pueden ser hasta {MAX_PLAYERS}.
       </p>
-      <p className="rounded-xl bg-ink-2 px-4 py-3 font-mono text-sm break-all ring-1 ring-line">{code ? link : 'Cargando…'}</p>
+      <p className="bg-[#fbf8f0] px-4 py-3 font-mono text-sm break-all ring-1 ring-ink/60">{code ? link : 'Cargando…'}</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -110,12 +110,12 @@ function InviteBox({ session }: { session: Session }) {
               setMsg('No se pudo copiar. Deja presionado el link para copiarlo a mano.')
             }
           }}
-          className="flex min-h-11 items-center gap-2 rounded-xl bg-fg px-4 font-semibold text-ink"
+          className={primaryButton}
         >
           <Copy size={18} aria-hidden /> Copiar link
         </button>
         {'share' in navigator && (
-          <button type="button" disabled={!code} onClick={() => navigator.share({ text: shareText }).catch(() => {})} className="flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold ring-1 ring-line">
+          <button type="button" disabled={!code} onClick={() => navigator.share({ text: shareText }).catch(() => {})} className={ghostButton}>
             <Share2 size={18} aria-hidden /> Compartir
           </button>
         )}
@@ -126,7 +126,7 @@ function InviteBox({ session }: { session: Session }) {
         </p>
       )}
       {confirmReset ? (
-        <div className="space-y-2 rounded-xl bg-ink-2 p-4 ring-1 ring-line">
+        <div className="space-y-3 border-y border-ink py-3">
           <p className="text-sm">El link actual va a dejar de funcionar. Úsalo si se compartió con alguien que no debía tenerlo. A los que ya están inscritos no les afecta.</p>
           <div className="flex gap-2">
             <button
@@ -140,17 +140,17 @@ function InviteBox({ session }: { session: Session }) {
                 }
                 setConfirmReset(false)
               }}
-              className="min-h-11 rounded-lg bg-fg px-3 text-sm font-semibold text-ink"
+              className={primaryButton}
             >
               Sí, crear link nuevo
             </button>
-            <button type="button" onClick={() => setConfirmReset(false)} className="min-h-11 rounded-lg px-3 text-sm text-muted ring-1 ring-line">
+            <button type="button" onClick={() => setConfirmReset(false)} className={ghostButton}>
               Cancelar
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setConfirmReset(true)} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-fg">
+        <button type="button" onClick={() => setConfirmReset(true)} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-ink">
           <RefreshCw size={16} aria-hidden /> Crear un link nuevo
         </button>
       )}
@@ -168,18 +168,15 @@ function PlayersList({ snap, me, session }: { snap: Snapshot; me: Player | null;
       <p className="text-muted">
         {snap.players.length} de {MAX_PLAYERS} corredores.
       </p>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="divide-y divide-ink/25 border-y border-ink">
         {snap.players.map((p) => {
-          const j = jersey(p)
-          const count = snap.matches.filter((m) => m.playerId === p.id).length
+                    const count = snap.matches.filter((m) => m.playerId === p.id).length
           return (
             <li key={p.id} className="py-3">
               <div className="flex items-center gap-3">
-                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full font-display font-extrabold" style={{ background: j.hex, color: j.onHex }}>
-                  {initial(p.name)}
-                </span>
+                <Bib player={p} number={dorsal(snap.players, p.id)} size="sm" />
                 <p className="min-w-0 flex-1">
-                  <span className="font-semibold">{p.name}</span>
+                  <span className="font-sans text-xl font-extrabold uppercase">{p.name}</span>
                   {p.id === me?.id && <span className="text-muted"> (tú)</span>}
                   <span className="block text-sm text-muted">
                     {p.isOrganizer && (
@@ -191,13 +188,13 @@ function PlayersList({ snap, me, session }: { snap: Snapshot; me: Player | null;
                   </span>
                 </p>
                 {canRemove && p.id !== me?.id && confirming !== p.id && (
-                  <button type="button" onClick={() => setConfirming(p.id)} className="min-h-11 rounded-lg px-3 text-sm text-muted ring-1 ring-line hover:text-fg">
+                  <button type="button" onClick={() => setConfirming(p.id)} className={ghostButton}>
                     Quitar
                   </button>
                 )}
               </div>
               {confirming === p.id && (
-                <div className="mt-2 space-y-2 rounded-xl bg-ink-2 p-3 ring-1 ring-line">
+                <div className="mt-3 space-y-3 border-t border-down/50 pt-3">
                   <p className="text-sm">
                     Se van a borrar {p.name} y sus {count} {count === 1 ? 'partida' : 'partidas'}. Sirve si olvidó su PIN: después puede volver a unirse con el link.
                   </p>
@@ -212,11 +209,11 @@ function PlayersList({ snap, me, session }: { snap: Snapshot; me: Player | null;
                         }
                         setConfirming(null)
                       }}
-                      className="min-h-11 rounded-lg bg-down px-3 text-sm font-semibold text-ink"
+                      className="min-h-11 bg-down px-4 font-sans font-extrabold tracking-wide text-paper uppercase"
                     >
                       Sí, quitar a {p.name}
                     </button>
-                    <button type="button" onClick={() => setConfirming(null)} className="min-h-11 rounded-lg px-3 text-sm text-muted ring-1 ring-line">
+                    <button type="button" onClick={() => setConfirming(null)} className={ghostButton}>
                       Cancelar
                     </button>
                   </div>
@@ -266,31 +263,31 @@ function RaceForm({ race, session, editable }: { race: Race; session: Session | 
 
 export function SettingsView({ snap, me, session, onEnter, onLogout }: { snap: Snapshot; me: Player | null; session: Session | null; onEnter: () => void; onLogout: () => void }) {
   return (
-    <div className="space-y-12">
-      <h1 className="font-display text-4xl font-extrabold uppercase">Ajustes</h1>
+    <div className="space-y-14">
+      <h1 className="rubric text-[3.2rem] leading-[0.88]">Ajustes</h1>
 
       {store.mode === 'local' && (
-        <p className="rounded-xl bg-ink-2 p-4 text-sm text-muted ring-1 ring-line">
+        <p className="border-y-2 border-cota py-3 text-[0.95rem] leading-snug">
           Modo local: todo se guarda solo en este navegador, así que tus amigos no lo van a ver. Conecta Supabase (checa el README) para jugar en línea.
         </p>
       )}
 
       {me && session ? (
-        <section className="space-y-4">
+        <section className="double-rule space-y-5">
           <h2 className={sectionTitle}>Tu perfil</h2>
           <ProfileForm key={JSON.stringify(me)} me={me} snap={snap} session={session} hasMatches={snap.matches.some((m) => m.playerId === me.id)} />
         </section>
       ) : (
-        <section className="space-y-3">
+        <section className="double-rule space-y-4">
           <h2 className={sectionTitle}>Solo estás viendo</h2>
           <p className="text-muted">Para registrar partidas, entra con tu nombre y tu PIN, o únete con el link de invitación.</p>
-          <button type="button" onClick={onEnter} className="min-h-11 rounded-xl bg-fg px-5 font-display text-lg font-bold text-ink uppercase">
+          <button type="button" onClick={onEnter} className={primaryButton}>
             Entrar
           </button>
         </section>
       )}
 
-      <section className="space-y-4">
+      <section className="double-rule space-y-5">
         <h2 className={sectionTitle}>Invitar amigos</h2>
         {me?.isOrganizer && session ? (
           <InviteBox session={session} />
@@ -299,19 +296,19 @@ export function SettingsView({ snap, me, session, onEnter, onLogout }: { snap: S
         )}
       </section>
 
-      <section className="space-y-4">
+      <section className="double-rule space-y-5">
         <h2 className={sectionTitle}>Corredores</h2>
         <PlayersList snap={snap} me={me} session={session} />
       </section>
 
-      <section className="space-y-4">
+      <section className="double-rule space-y-5">
         <h2 className={sectionTitle}>Reglas de la carrera</h2>
         <RaceForm key={JSON.stringify(snap.race)} race={snap.race} session={session} editable={!!me?.isOrganizer} />
       </section>
 
       {me && (
         <section className="space-y-2">
-          <button type="button" onClick={onLogout} className="min-h-11 rounded-xl px-5 font-semibold text-muted ring-1 ring-line hover:text-fg">
+          <button type="button" onClick={onLogout} className={ghostButton}>
             Cerrar sesión en este dispositivo
           </button>
           <p className="text-sm text-muted">Para volver a entrar vas a necesitar tu PIN.</p>

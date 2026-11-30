@@ -1,16 +1,15 @@
 import { Eye } from 'lucide-react'
 import { useState } from 'react'
-import { Chip, ColorPicker, Field, PinInput, RankPicker } from '../components/controls'
+import { Chip, ColorPicker, Field, ghostButton, inputClass, PinInput, primaryButton, RankPicker } from '../components/controls'
 import { COLOR_IDS, jersey, validPin } from '../lib/players'
 import { store } from '../lib/store'
 import { MAX_PLAYERS, type ColorId, type Session, type Snapshot } from '../lib/types'
 
-const inputClass = 'w-full rounded-xl bg-ink-2 px-4 py-3 ring-1 ring-line outline-none placeholder:text-muted focus:ring-fg'
 
 function ErrorMsg({ error }: { error: string | null }) {
   if (!error) return null
   return (
-    <p role="alert" className="rounded-xl bg-down/15 px-4 py-3 text-down">
+    <p role="alert" className="border-y-2 border-down py-2.5 font-sans text-lg font-bold text-down">
       {error}
     </p>
   )
@@ -78,7 +77,7 @@ function JoinForm({ snap, inviteCode, onSession }: { snap: Snapshot; inviteCode:
 
       <ErrorMsg error={error} />
 
-      <button type="submit" disabled={busy} className="min-h-13 w-full rounded-xl font-display text-xl font-extrabold uppercase disabled:opacity-60" style={{ background: jersey({ color }).hex, color: jersey({ color }).onHex }}>
+      <button type="submit" disabled={busy} className="min-h-14 w-full font-display text-[1.6rem] font-black text-ink uppercase ring-2 ring-ink transition-transform active:translate-y-px disabled:opacity-60" style={{ background: jersey({ color }).hex }}>
         {busy ? 'Un momento…' : first ? 'Crear la carrera' : 'Unirme a la carrera'}
       </button>
     </form>
@@ -124,7 +123,7 @@ function LoginForm({ snap, onSession }: { snap: Snapshot; onSession: (s: Session
         </Field>
       )}
       <ErrorMsg error={error} />
-      <button type="submit" disabled={busy || !player} className="min-h-13 w-full rounded-xl bg-fg font-display text-xl font-extrabold text-ink uppercase disabled:opacity-40">
+      <button type="submit" disabled={busy || !player} className={`w-full min-h-14 text-[1.6rem] ${primaryButton}`}>
         {busy ? 'Comprobando…' : 'Entrar'}
       </button>
       <p className="text-sm text-muted">¿Olvidaste tu PIN? Pídele al organizador que te quite de la carrera y vuelve a unirte (vas a perder tus partidas).</p>
@@ -138,12 +137,16 @@ export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snaps
   const organizer = snap.players.find((p) => p.isOrganizer)
 
   return (
-    <main className="mx-auto max-w-xl space-y-8 px-4 py-10">
-      <div className="space-y-3">
-        <h1 className="font-display text-6xl leading-[0.9] font-extrabold uppercase">
-          Carrera a <span className="text-p1">Unreal</span>
-        </h1>
-        <p className="text-fg/85">
+    <main className="mx-auto max-w-xl space-y-10 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-14">
+      <div className="space-y-4">
+        <div className="border-b-[3px] border-ink pb-3">
+          <h1 className="font-display text-[4.6rem] leading-[0.8] font-black tracking-[-0.01em] uppercase sm:text-[6rem]">
+            Carrera
+            <br />a <span className="text-cota">Unreal</span>
+          </h1>
+        </div>
+        <p className="mt-[3px] border-t border-ink pt-1.5 font-sans text-[0.85rem] font-bold tracking-[0.1em] text-muted uppercase">Libro de ruta · Ranked Zero Build · de 2 a 6 corredores</p>
+        <p className="max-w-prose pt-2 text-[1.15rem] leading-snug">
           {first
             ? 'Todavía no hay carrera. Créala tú: vas a ser el organizador y podrás invitar a tus amigos con un link.'
             : inviteCode
@@ -153,7 +156,7 @@ export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snaps
       </div>
 
       {!first && (
-        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-ink-2 p-1 ring-1 ring-line">
+        <div role="tablist" className="grid grid-cols-2 ring-2 ring-ink">
           {(
             [
               ['login', 'Ya estoy inscrito'],
@@ -166,7 +169,7 @@ export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snaps
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`min-h-11 rounded-lg font-semibold transition-colors ${tab === id ? 'bg-fg text-ink' : 'text-muted hover:text-fg'}`}
+              className={`min-h-12 font-sans text-lg font-extrabold tracking-wide uppercase transition-colors ${tab === id ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2'}`}
             >
               {label}
             </button>
@@ -177,7 +180,7 @@ export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snaps
       {tab === 'login' && !first ? <LoginForm snap={snap} onSession={onSession} /> : <JoinForm snap={snap} inviteCode={inviteCode} onSession={onSession} />}
 
       {!first && (
-        <button type="button" onClick={onWatch} className="flex min-h-11 items-center gap-2 font-semibold text-muted hover:text-fg">
+        <button type="button" onClick={onWatch} className={ghostButton}>
           <Eye size={18} aria-hidden /> Solo quiero ver la carrera
         </button>
       )}

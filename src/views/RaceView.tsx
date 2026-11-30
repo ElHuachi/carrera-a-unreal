@@ -1,8 +1,10 @@
 import { Check, ChevronDown, Crown, Flame } from 'lucide-react'
+import { Bib, Marked } from '../components/Bib'
+import { primaryButton } from '../components/controls'
 import { RaceProfile } from '../components/RaceProfile'
 import { MatchRow } from '../components/MatchRow'
 import { describeDelta, formatDistance, rankLabel, RANKS, sortByDate, UNREAL } from '../lib/ranks'
-import { byId, initial, jersey } from '../lib/players'
+import { byId, dorsal, jersey } from '../lib/players'
 import type { Stats } from '../lib/stats'
 import { MAX_PLAYERS, type Player, type Snapshot } from '../lib/types'
 
@@ -12,7 +14,7 @@ function daysLeft(seasonEnd: string | null): number | null {
   return Math.max(0, Math.ceil(ms / 86_400_000))
 }
 
-const Name = ({ p }: { p: Player }) => <span style={{ color: jersey(p).hex }}>{p.name}</span>
+const Name = ({ p }: { p: Player }) => <Marked player={p}>{p.name}</Marked>
 
 // Primeros pasos: se ven hasta que alguien registra la primera partida.
 function FirstSteps({ snap, me, onLog, onInvite, onEnter }: { snap: Snapshot; me: Player | null; onLog: () => void; onInvite: () => void; onEnter: () => void }) {
@@ -36,29 +38,29 @@ function FirstSteps({ snap, me, onLog, onInvite, onEnter }: { snap: Snapshot; me
   const next = steps.findIndex((s) => !s.done)
 
   return (
-    <section aria-labelledby="first-steps" className="space-y-4 rounded-2xl bg-ink-2 p-5 ring-1 ring-line">
-      <h2 id="first-steps" className="font-display text-2xl font-bold uppercase">
-        Primeros pasos
+    <section aria-labelledby="first-steps" className="double-rule space-y-5">
+      <h2 id="first-steps" className="rubric text-[2rem]">
+        Antes de la salida
       </h2>
-      <ol className="space-y-4">
+      <ol className="space-y-5">
         {steps.map((s, i) => (
-          <li key={s.title} className="flex gap-3">
+          <li key={s.title} className="flex gap-3.5">
             <span
               aria-hidden
-              className={`grid size-8 shrink-0 place-items-center rounded-full font-display text-lg font-bold ${
-                s.done ? 'bg-up text-ink' : i === next ? 'bg-fg text-ink' : 'text-muted ring-1 ring-line'
+              className={`grid size-8 shrink-0 place-items-center font-display text-xl font-black ${
+                s.done ? 'bg-up text-paper' : i === next ? 'bg-cota text-paper' : 'text-muted ring-1 ring-ink/40'
               }`}
             >
-              {s.done ? <Check size={18} /> : i + 1}
+              {s.done ? <Check size={18} strokeWidth={3} /> : i + 1}
             </span>
             <div className="min-w-0 space-y-1.5">
-              <p className={`font-semibold ${s.done ? 'text-muted line-through' : ''}`}>
+              <p className={`font-sans text-xl leading-tight font-extrabold uppercase ${s.done ? 'text-muted line-through' : ''}`}>
                 {s.title}
                 {s.done && <span className="sr-only"> (hecho)</span>}
               </p>
-              {!s.done && <p className="text-sm text-muted">{s.text}</p>}
+              {!s.done && <p className="max-w-prose leading-snug text-muted">{s.text}</p>}
               {i === next && s.action && (
-                <button type="button" onClick={s.action.onClick} className="mt-1 min-h-11 rounded-xl bg-fg px-4 font-display text-lg font-bold text-ink uppercase">
+                <button type="button" onClick={s.action.onClick} className={`mt-2 ${primaryButton}`}>
                   {s.action.label}
                 </button>
               )}
@@ -72,26 +74,26 @@ function FirstSteps({ snap, me, onLog, onInvite, onEnter }: { snap: Snapshot; me
 
 function HowItWorks({ open }: { open: boolean }) {
   return (
-    <details open={open} className="group rounded-2xl bg-ink-2 ring-1 ring-line">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-display text-xl font-bold uppercase">
-        Cómo funciona la carrera
-        <ChevronDown size={20} aria-hidden className="transition-transform group-open:rotate-180" />
+    <details open={open} className="group border-t-[3px] border-b border-ink">
+      <summary className="rubric flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[1.75rem]">
+        Reglamento de la carrera
+        <ChevronDown size={24} strokeWidth={2.5} aria-hidden className="transition-transform group-open:rotate-180" />
       </summary>
-      <div className="space-y-3 px-5 pb-5 text-muted">
+      <div className="max-w-prose space-y-3 pb-6 leading-relaxed text-ink/85">
         <p>
-          <strong className="text-fg">La montaña es la escalera de rangos.</strong> Abajo está Bronce I y en la cima, Unreal. Cada tramo es un rango, y los últimos
+          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">La montaña es la escalera de rangos.</strong> Abajo está Bronce I y en la cima, Unreal. Cada tramo es un rango, y los últimos
           (Diamante, Élite, Campeón) son más empinados porque cuesta más subirlos.
         </p>
         <p>
-          <strong className="text-fg">Un subrango es una división completa</strong>, por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
+          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong>, por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
           “1 subrango y 40%” significa que hace falta llenar una barra entera y otro 40%.
         </p>
         <p>
-          <strong className="text-fg">Después de cada partida</strong>, cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
+          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong>, cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
           web calcula sola cuánto subió o bajó cada uno.
         </p>
         <p>
-          <strong className="text-fg">Gana el primero que llegue a Unreal.</strong> Si se acaba la temporada y nadie llega, gana el primer lugar de la tabla.
+          <strong className="font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Gana el primero que llegue a Unreal.</strong> Si se acaba la temporada y nadie llega, gana el primer lugar de la tabla.
         </p>
       </div>
     </details>
@@ -164,78 +166,103 @@ export function RaceView({
     snap.race.stake && `Se juegan: ${snap.race.stake}.`,
   ].filter(Boolean)
 
+  const num = (p: Player) => dorsal(snap.players, p.id)
+  const gapLabel = (points: number) => `+${formatDistance(points).replace(/ subrangos?/, ' sub')}`
+
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <h1 className="font-display text-[2.6rem] leading-[0.95] font-extrabold text-balance uppercase sm:text-6xl">{headline}</h1>
-        <p className="max-w-prose text-fg/85">{explain}</p>
-        {mineLine && <p className="font-semibold">{mineLine}</p>}
-        {season.length > 0 && <p className="text-sm text-muted">{season.join(' ')}</p>}
+    <div className="space-y-12">
+      <section className="space-y-4">
+        <h1 className="rubric text-[3.1rem] leading-[0.88] text-balance sm:text-[4.6rem]">{headline}</h1>
+        <p className="max-w-prose text-[1.15rem] leading-snug">{explain}</p>
+        {mineLine && <p className="font-sans text-xl font-extrabold tracking-wide uppercase">{mineLine}</p>}
+        {season.length > 0 && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-ink/40 pt-2 font-sans text-[0.95rem] font-bold tracking-wide text-muted uppercase">
+            {season.map((line) => (
+              <span key={String(line)}>{line}</span>
+            ))}
+          </p>
+        )}
       </section>
 
       {!started && <FirstSteps snap={snap} me={me} onLog={onLog} onInvite={onInvite} onEnter={onEnter} />}
 
-      <figure className="space-y-3">
-        <div className="-mx-2 sm:mx-0">
+      <figure className="double-rule space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="rubric text-[1.75rem]">Perfil de la etapa</h2>
+          <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">Puntos de rango</span>
+        </div>
+        <div className="pt-6">
           <RaceProfile ranking={ranking} meId={me?.id ?? null} />
         </div>
-        <figcaption className="text-sm text-muted">
-          La montaña son los rangos, de Bronce (abajo a la izquierda) a Unreal (la cima). Cada círculo es un corredor con su inicial
-          {me ? '; el tuyo lleva un aro blanco y la línea de tu color es lo que te falta para alcanzar al líder.' : '.'}
+        <figcaption className="max-w-prose text-[0.95rem] leading-snug text-muted italic">
+          La montaña es la escalera de rangos: Bronce abajo a la izquierda, Unreal en la cima. Cada círculo es un corredor con su inicial
+          {me ? '; el tuyo lleva un aro, y el tramo de tu color es lo que te falta para alcanzar al líder.' : '.'}
         </figcaption>
       </figure>
 
-      <section aria-labelledby="ranking" className="space-y-3">
-        <h2 id="ranking" className="font-display text-2xl font-bold uppercase">
-          Tabla de posiciones
-        </h2>
-        <ol className="divide-y divide-line border-y border-line">
+      <section aria-labelledby="ranking" className="double-rule space-y-1">
+        <div className="flex items-baseline justify-between gap-3 pb-2">
+          <h2 id="ranking" className="rubric text-[1.75rem]">
+            Clasificación general
+          </h2>
+          <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">Diferencia</span>
+        </div>
+        <ol className="divide-y divide-ink/25 border-y border-ink">
           {ranking.map((s) => {
             const j = jersey(s.player)
             const rank = RANKS[s.standing.rankIndex]
             const isMe = s.player.id === me?.id
+            const lead = s.position === 1 && started && tiedTop.length === 1
             return (
-              <li key={s.player.id} className={`flex gap-3 py-4 ${isMe ? '-mx-3 rounded-xl bg-ink-2 px-3' : ''}`}>
-                <span className="w-7 shrink-0 pt-1 text-right font-display text-2xl font-extrabold text-muted" aria-label={`Lugar ${s.position}`}>
+              <li key={s.player.id} className={`flex gap-3 py-4 ${isMe ? 'bg-paper-2 shadow-[-12px_0_0_0_var(--color-paper-2),12px_0_0_0_var(--color-paper-2)]' : ''}`}>
+                <span className="w-7 shrink-0 pt-0.5 text-right font-display text-[2.1rem] leading-none font-black" aria-label={`Lugar ${s.position}`}>
                   {s.position}
                 </span>
-                <span aria-hidden className="mt-1 grid size-8 shrink-0 place-items-center rounded-full font-display font-extrabold" style={{ background: j.hex, color: j.onHex }}>
-                  {initial(s.player.name)}
-                </span>
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      {s.player.name}
-                      {isMe && <span className="text-sm font-normal text-muted">(tú)</span>}
-                      {s.player.isOrganizer && <Crown size={14} aria-label="organizador" className="text-muted" />}
-                    </p>
-                    <p className="font-display text-xl leading-none font-extrabold uppercase">
-                      {rank.name}
-                      {s.standing.rankIndex < UNREAL && <span className="text-muted"> · {s.standing.pct}%</span>}
+                <Bib player={s.player} number={num(s.player)} ring={isMe} />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-2 font-sans text-[1.35rem] leading-none font-extrabold uppercase">
+                        {s.player.name}
+                        {isMe && <span className="text-sm font-bold tracking-wide text-muted">(tú)</span>}
+                        {s.player.isOrganizer && <Crown size={14} strokeWidth={2.5} aria-label="organizador" className="text-muted" />}
+                      </p>
+                      <p className="mt-1 font-sans text-base leading-none font-bold tracking-wide text-ink/80 uppercase">
+                        {rank.name}
+                        {s.standing.rankIndex < UNREAL && <span className="text-muted"> · {s.standing.pct}%</span>}
+                      </p>
+                    </div>
+                    <p className={`shrink-0 text-right font-display text-[1.4rem] leading-none font-extrabold uppercase ${lead ? 'text-cota' : ''}`}>
+                      {lead ? 'Líder' : s.behindLeader > 0 ? gapLabel(s.behindLeader) : started ? 'Empate' : '—'}
                     </p>
                   </div>
                   {s.standing.rankIndex < UNREAL && (
-                    <div className="h-1.5 overflow-hidden rounded-full bg-ink-3" role="progressbar" aria-valuenow={s.standing.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Barra de ${rank.name} de ${s.player.name}`}>
-                      <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${s.standing.pct}%`, background: j.hex }} />
+                    <div
+                      className="h-2 bg-[#fbf8f0] ring-1 ring-ink/60"
+                      role="progressbar"
+                      aria-valuenow={s.standing.pct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Barra de ${rank.name} de ${s.player.name}`}
+                    >
+                      <div className="h-full border-r border-ink/60 transition-[width] duration-700 ease-out" style={{ width: `${s.standing.pct}%`, background: j.hex }} />
                     </div>
                   )}
-                  <p className="text-sm text-muted">
-                    {s.position === 1 && started ? 'Va en primer lugar' : s.behindLeader > 0 ? `A ${formatDistance(s.behindLeader)} del líder` : 'Empatado con el líder'}
-                    {' · '}
+                  <p className="text-[0.95rem] leading-snug text-muted">
                     {s.today === 0 ? (
-                      'hoy no ha jugado'
+                      'Hoy no ha jugado.'
                     ) : (
                       <>
-                        hoy {s.today} {s.today === 1 ? 'partida' : 'partidas'},{' '}
-                        <span className={s.todayDelta > 0 ? 'text-up' : s.todayDelta < 0 ? 'text-down' : ''}>{describeDelta(s.todayDelta)}</span>
+                        Hoy {s.today} {s.today === 1 ? 'partida' : 'partidas'},{' '}
+                        <span className={`font-semibold ${s.todayDelta > 0 ? 'text-up' : s.todayDelta < 0 ? 'text-down' : ''}`}>{describeDelta(s.todayDelta)}</span>.
                       </>
                     )}
+                    {s.streak >= 2 && (
+                      <span className="ml-2 inline-flex items-center gap-1 font-sans font-bold tracking-wide text-ink uppercase">
+                        <Flame size={14} strokeWidth={2.5} aria-hidden className="text-cota" /> {s.streak} seguidas subiendo
+                      </span>
+                    )}
                   </p>
-                  {s.streak >= 2 && (
-                    <p className="flex items-center gap-1.5 text-sm">
-                      <Flame size={14} aria-hidden style={{ color: j.hex }} /> {s.streak} partidas seguidas subiendo
-                    </p>
-                  )}
                 </div>
               </li>
             )
@@ -244,12 +271,12 @@ export function RaceView({
       </section>
 
       {started && (
-        <section className="space-y-2">
-          <h2 className="font-display text-2xl font-bold uppercase">Últimas partidas</h2>
-          <ul className="divide-y divide-line">
+        <section className="double-rule space-y-1">
+          <h2 className="rubric pb-1 text-[1.75rem]">Últimas partidas</h2>
+          <ul className="divide-y divide-ink/25">
             {recent.map((m) => {
               const p = byId(snap.players, m.playerId)
-              return p ? <MatchRow key={m.id} match={m} player={p} delta={stats.deltas.get(m.id) ?? 0} /> : null
+              return p ? <MatchRow key={m.id} match={m} player={p} number={num(p)} delta={stats.deltas.get(m.id) ?? 0} /> : null
             })}
           </ul>
         </section>

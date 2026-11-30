@@ -4,20 +4,36 @@ import { COLOR_IDS, JERSEYS } from '../lib/players'
 import { RANKS, TIERS, UNREAL } from '../lib/ranks'
 import type { ColorId } from '../lib/types'
 
+/** Campo de texto con subrayado de formulario impreso. */
+export const inputClass =
+  'w-full border-b-2 border-ink bg-transparent px-1 py-2.5 font-sans text-xl font-semibold outline-none placeholder:font-medium placeholder:text-muted/80 focus:border-cota'
+
+/** Botón principal: tinta sólida. */
+export const primaryButton =
+  'inline-flex min-h-12 items-center justify-center gap-2 bg-ink px-5 font-display text-xl font-extrabold tracking-wide text-paper uppercase transition-[transform,background-color] hover:bg-[#35302a] active:translate-y-px disabled:opacity-40'
+
+/** Botón secundario: solo contorno. */
+export const ghostButton =
+  'inline-flex min-h-11 items-center justify-center gap-2 px-4 font-sans text-base font-bold tracking-wide uppercase ring-1 ring-ink/60 transition-colors hover:bg-paper-2 hover:ring-ink'
+
 export function Field({ label, hint, help, step, children }: { label: string; hint?: ReactNode; help?: ReactNode; step?: number; children: ReactNode }) {
   const id = useId()
   return (
-    <div role="group" aria-labelledby={id} aria-describedby={help ? `${id}-help` : undefined} className="min-w-0 space-y-2.5">
+    <div role="group" aria-labelledby={id} aria-describedby={help ? `${id}-help` : undefined} className="min-w-0 space-y-3">
       <div className="space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id={id} className="flex items-baseline gap-2 font-display text-lg font-bold tracking-wide uppercase">
-            {step && <span className="text-muted">{step}.</span>}
+          <h2 id={id} className="rubric flex items-baseline gap-2.5 text-[1.6rem] leading-[1.02]">
+            {step && (
+              <span aria-hidden className="grid size-6 shrink-0 translate-y-[-0.1em] place-items-center self-center bg-cota font-sans text-sm font-extrabold text-paper">
+                {step}
+              </span>
+            )}
             {label}
           </h2>
-          {hint && <span className="text-sm text-muted">{hint}</span>}
+          {hint && <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">{hint}</span>}
         </div>
         {help && (
-          <p id={`${id}-help`} className="text-sm text-muted">
+          <p id={`${id}-help`} className="max-w-prose text-[0.95rem] leading-snug text-muted italic">
             {help}
           </p>
         )}
@@ -43,10 +59,11 @@ export function Stepper({
   step?: number
 }) {
   const set = (v: number) => onChange(Math.max(min, Math.min(max, v)))
+  const btn = 'grid w-16 place-items-center text-ink transition-colors hover:bg-paper-3 active:bg-ink active:text-paper disabled:opacity-30 disabled:hover:bg-transparent'
   return (
-    <div className="flex items-stretch overflow-hidden rounded-xl bg-ink-2 ring-1 ring-line">
-      <button type="button" aria-label={`Restar ${label}`} onClick={() => set(value - step)} disabled={value <= min} className="grid w-14 place-items-center text-fg transition-colors hover:bg-ink-3 disabled:opacity-35">
-        <Minus size={20} />
+    <div className="flex items-stretch bg-[#fbf8f0] ring-2 ring-ink">
+      <button type="button" aria-label={`Restar ${label}`} onClick={() => set(value - step)} disabled={value <= min} className={`${btn} border-r-2 border-ink`}>
+        <Minus size={22} strokeWidth={2.5} />
       </button>
       <input
         type="number"
@@ -56,10 +73,10 @@ export function Stepper({
         min={min}
         max={max}
         onChange={(e) => set(Number(e.target.value) || min)}
-        className="min-w-0 flex-1 bg-transparent py-3 text-center font-display text-3xl font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="min-w-0 flex-1 bg-transparent py-2 text-center font-display text-[2.6rem] leading-none font-extrabold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
-      <button type="button" aria-label={`Sumar ${label}`} onClick={() => set(value + step)} disabled={value >= max} className="grid w-14 place-items-center text-fg transition-colors hover:bg-ink-3 disabled:opacity-35">
-        <Plus size={20} />
+      <button type="button" aria-label={`Sumar ${label}`} onClick={() => set(value + step)} disabled={value >= max} className={`${btn} border-l-2 border-ink`}>
+        <Plus size={22} strokeWidth={2.5} />
       </button>
     </div>
   )
@@ -69,13 +86,11 @@ export function Chip({
   active,
   onClick,
   children,
-  activeClass = 'bg-fg text-ink',
   color,
 }: {
   active: boolean
   onClick: () => void
   children: ReactNode
-  activeClass?: string
   /** Color de maillot cuando está activo: { hex, onHex } */
   color?: { hex: string; onHex: string }
 }) {
@@ -84,9 +99,9 @@ export function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      style={active && color ? { background: color.hex, color: color.onHex } : undefined}
-      className={`min-h-11 shrink-0 rounded-full px-4 font-display text-base font-semibold tracking-wide uppercase transition-colors ${
-        active ? activeClass : 'bg-ink-2 text-fg ring-1 ring-line hover:bg-ink-3'
+      style={active && color ? { background: color.hex, color: 'var(--color-ink)', boxShadow: 'inset 0 0 0 2px var(--color-ink)' } : undefined}
+      className={`min-h-11 shrink-0 px-3.5 font-sans text-[1.05rem] font-extrabold tracking-wide uppercase transition-colors ${
+        active ? (color ? '' : 'bg-ink text-paper ring-2 ring-ink') : 'bg-transparent text-ink ring-1 ring-ink/45 ring-inset hover:bg-paper-2 hover:ring-ink'
       }`}
     >
       {children}
@@ -108,14 +123,16 @@ export function ColorPicker({ value, taken, onChange }: { value: ColorId; taken:
             disabled={isTaken}
             aria-pressed={active}
             onClick={() => onChange(c)}
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold ring-1 transition disabled:cursor-not-allowed disabled:opacity-35 ${
-              active ? 'ring-2 ring-fg' : 'ring-line hover:bg-ink-3'
+            className={`group relative flex min-h-16 flex-col items-stretch overflow-hidden text-left transition disabled:cursor-not-allowed disabled:opacity-35 ${
+              active ? 'ring-2 ring-ink' : 'ring-1 ring-ink/40 hover:ring-ink'
             }`}
           >
-            <span aria-hidden className="size-4 shrink-0 rounded-full" style={{ background: j.hex }} />
-            {j.label}
-            {isTaken && <span className="sr-only">(ocupado)</span>}
-            {active && <Check size={16} aria-hidden />}
+            <span aria-hidden className="h-7" style={{ background: j.hex, backgroundImage: isTaken ? 'repeating-linear-gradient(135deg, transparent 0 5px, rgb(28 25 21 / .35) 5px 6px)' : undefined }} />
+            <span className="flex flex-1 items-center justify-between gap-1 bg-[#fbf8f0] px-2 font-sans text-sm font-extrabold tracking-wide uppercase">
+              {j.label}
+              {isTaken && <span className="sr-only">(ocupado)</span>}
+              {active && <Check size={16} strokeWidth={3} aria-hidden />}
+            </span>
           </button>
         )
       })}
@@ -125,18 +142,20 @@ export function ColorPicker({ value, taken, onChange }: { value: ColorId; taken:
 
 export function PinInput({ value, onChange, label, autoFocus }: { value: string; onChange: (v: string) => void; label: string; autoFocus?: boolean }) {
   return (
-    <input
-      type="password"
-      inputMode="numeric"
-      autoComplete="off"
-      maxLength={4}
-      aria-label={label}
-      autoFocus={autoFocus}
-      value={value}
-      placeholder="••••"
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))}
-      className="w-40 rounded-xl bg-ink-2 px-4 py-3 text-center font-display text-3xl font-bold tracking-[0.5em] ring-1 ring-line outline-none placeholder:text-muted focus:ring-fg"
-    />
+    <label className="block space-y-1">
+      <span className="block font-sans text-sm font-bold tracking-wide text-muted uppercase">{label}</span>
+      <input
+        type="password"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={4}
+        autoFocus={autoFocus}
+        value={value}
+        placeholder="····"
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        className="w-40 bg-[#fbf8f0] px-4 py-2.5 text-center font-display text-4xl font-extrabold tracking-[0.45em] ring-2 ring-ink outline-none placeholder:text-muted/60 focus:ring-cota"
+      />
+    </label>
   )
 }
 
@@ -148,7 +167,7 @@ export function RankPicker({ rankIndex, pct, onChange }: { rankIndex: number; pc
 
   return (
     <div className="space-y-3">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
         {TIERS.map((t) => {
           const start = RANKS.findIndex((r) => r.tier === t)
           return (
@@ -159,7 +178,7 @@ export function RankPicker({ rankIndex, pct, onChange }: { rankIndex: number; pc
         })}
       </div>
       {divisions > 1 && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {['I', 'II', 'III'].map((d, i) => (
             <Chip key={d} active={rankIndex === tierStart + i} onClick={() => onChange(tierStart + i, pct)}>
               {tier} {d}

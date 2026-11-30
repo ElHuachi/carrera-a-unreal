@@ -1,61 +1,60 @@
 import { ArrowDown, ArrowUp, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
-import { describeDelta, rankAt, rankLabel, RANKS, score } from '../lib/ranks'
-import { initial, jersey } from '../lib/players'
+import { formatDelta, rankAt, rankLabel, RANKS, score } from '../lib/ranks'
 import type { Match, Player } from '../lib/types'
+import { Bib } from './Bib'
 
-const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1)
-
-export function MatchRow({ match, player, delta, onDelete }: { match: Match; player: Player; delta: number; onDelete?: () => Promise<void> }) {
+export function MatchRow({ match, player, number, delta, onDelete }: { match: Match; player: Player; number: number; delta: number; onDelete?: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const j = jersey(player)
   const time = new Date(match.playedAt).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
-  const placement = match.placement === 1 ? 'Victoria' : `${match.placement}º lugar`
+  const win = match.placement === 1
   const prev = rankAt(score(match.rankIndex, match.pct) - delta).rankIndex
   const rankChange = prev === match.rankIndex ? null : prev < match.rankIndex ? 'up' : 'down'
+  const tone = delta > 0 ? 'text-up' : delta < 0 ? 'text-down' : 'text-muted'
 
   return (
-    <li className="py-3">
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full font-display text-base font-extrabold" style={{ background: j.hex, color: j.onHex }}>
-          {initial(player.name)}
-        </span>
+    <li className="py-3.5">
+      <div className="flex items-start gap-3">
+        <Bib player={player} number={number} size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 font-display text-lg leading-tight font-bold">
-            <span style={match.placement === 1 ? { color: j.hex } : undefined}>{placement}</span>
+          <p className="flex flex-wrap items-baseline gap-x-2 font-sans text-[1.2rem] leading-tight font-extrabold uppercase">
+            <span className={win ? 'text-cota' : undefined}>{win ? 'Victoria' : `${match.placement}º lugar`}</span>
             <span className="text-muted">·</span>
             <span>
-              {match.kills} {match.kills === 1 ? 'eliminación' : 'eliminaciones'}
+              {match.kills} {match.kills === 1 ? 'elim.' : 'elims.'}
             </span>
             {match.togetherGroup && (
-              <span className="flex items-center gap-1 text-sm font-semibold text-muted">
-                <Users size={14} aria-hidden /> en equipo
+              <span className="inline-flex items-center gap-1 self-center text-sm font-bold tracking-wide text-muted">
+                <Users size={14} strokeWidth={2.5} aria-hidden /> en equipo
               </span>
             )}
           </p>
-          <p className={`flex gap-1 text-sm font-semibold ${delta > 0 ? 'text-up' : delta < 0 ? 'text-down' : 'text-muted'}`}>
-            {delta > 0 ? <ArrowUp size={14} aria-hidden className="mt-0.5 shrink-0" /> : delta < 0 ? <ArrowDown size={14} aria-hidden className="mt-0.5 shrink-0" /> : null}
-            <span>
-              {capitalize(describeDelta(delta))}
-              {rankChange && `: ${rankChange === 'up' ? 'asciende' : 'desciende'} de ${RANKS[prev].name} a ${RANKS[match.rankIndex].name}`}
-            </span>
-          </p>
-          <p className="truncate text-sm text-muted">
+          <p className="mt-0.5 truncate text-[0.95rem] text-muted">
             {player.name} · {rankLabel(match.rankIndex, match.pct)} · {time}
-            {match.note && ` · ${match.note}`}
+            {match.note && <span className="italic"> · “{match.note}”</span>}
           </p>
+          {rankChange && (
+            <p className={`mt-0.5 font-sans text-sm font-bold tracking-wide uppercase ${tone}`}>
+              {rankChange === 'up' ? 'Asciende' : 'Desciende'} de {RANKS[prev].name} a {RANKS[match.rankIndex].name}
+            </p>
+          )}
         </div>
+        <p className={`flex shrink-0 items-center gap-0.5 pt-0.5 font-display text-[1.35rem] leading-none font-extrabold ${tone}`}>
+          {delta > 0 ? <ArrowUp size={16} strokeWidth={3} aria-hidden /> : delta < 0 ? <ArrowDown size={16} strokeWidth={3} aria-hidden /> : null}
+          <span>{formatDelta(delta).replace(/ subrangos?/, ' sub').replace(/^[+−]/, '')}</span>
+          <span className="sr-only">{delta > 0 ? ' de subida' : delta < 0 ? ' de bajada' : ''}</span>
+        </p>
         {onDelete && !confirming && (
-          <button type="button" aria-label="Borrar partida" onClick={() => setConfirming(true)} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-ink-2 hover:text-fg">
+          <button type="button" aria-label="Borrar partida" onClick={() => setConfirming(true)} className="-my-1.5 grid size-11 shrink-0 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-down">
             <Trash2 size={18} />
           </button>
         )}
       </div>
       {onDelete && confirming && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
-          <span className="text-sm text-muted">¿Borrar esta partida? No se puede deshacer.</span>
+        <div className="mt-3 ml-12 flex flex-wrap items-center gap-2 border-t border-down/50 pt-2">
+          <span className="w-full text-[0.95rem]">¿Borrar esta partida? No se puede deshacer.</span>
           <button
             type="button"
             disabled={busy}
@@ -71,17 +70,17 @@ export function MatchRow({ match, player, delta, onDelete }: { match: Match; pla
                 setConfirming(false)
               }
             }}
-            className="min-h-11 rounded-lg bg-down px-3 text-sm font-semibold text-ink"
+            className="min-h-11 bg-down px-4 font-sans font-extrabold tracking-wide text-paper uppercase disabled:opacity-50"
           >
             Sí, borrar
           </button>
-          <button type="button" onClick={() => setConfirming(false)} className="min-h-11 rounded-lg px-3 text-sm text-muted ring-1 ring-line hover:text-fg">
+          <button type="button" onClick={() => setConfirming(false)} className="min-h-11 px-4 font-sans font-bold tracking-wide uppercase ring-1 ring-ink/50 hover:bg-paper-2">
             Cancelar
           </button>
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-1 pl-12 text-sm text-down">
+        <p role="alert" className="mt-1 ml-12 text-sm text-down">
           {error}
         </p>
       )}
