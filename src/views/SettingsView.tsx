@@ -161,7 +161,21 @@ function InviteBox({ session }: { session: Session }) {
 function PlayersList({ snap, me, session }: { snap: Snapshot; me: Player | null; session: Session | null }) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const canRemove = !!me?.isOrganizer && !!session
+  const [editing, setEditing] = useState<string | null>(null)
+  const [editValue, setEditValue] = useState<ProfileInput | null>(null)
+  const [editPin2, setEditPin2] = useState('')
+  const [editState, setEditState] = useState<SaveState>({ kind: 'idle' })
+  const canManage = !!me?.isOrganizer && !!session
+
+  const startEdit = (p: Player) => {
+    setEditing(p.id)
+    setEditValue({ name: p.name, color: p.color, startRank: p.startRank, startPct: p.startPct, newPin: null })
+    setEditPin2('')
+    setEditState({ kind: 'idle' })
+    setError(null)
+  }
+
+  const changingPin = (editValue?.newPin ?? null) !== null && (editValue?.newPin ?? '') !== ''
 
   return (
     <div className="space-y-2">
@@ -170,7 +184,8 @@ function PlayersList({ snap, me, session }: { snap: Snapshot; me: Player | null;
       </p>
       <ul className="divide-y divide-ink/25 border-y border-ink">
         {snap.players.map((p) => {
-                    const count = snap.matches.filter((m) => m.playerId === p.id).length
+          const count = snap.matches.filter((m) => m.playerId === p.id).length
+          const isEditing = editing === p.id && editValue
           return (
             <li key={p.id} className="py-3">
               <div className="flex items-center gap-3">
@@ -187,12 +202,62 @@ function PlayersList({ snap, me, session }: { snap: Snapshot; me: Player | null;
                     {count} {count === 1 ? 'partida' : 'partidas'}
                   </span>
                 </p>
-                {canRemove && p.id !== me?.id && confirming !== p.id && (
-                  <button type="button" onClick={() => setConfirming(p.id)} className={ghostButton}>
-                    Quitar
-                  </button>
+                {canManage && p.id !== me?.id && !isEditing && confirming !== p.id && (
+                  <>
+                    <button type="button" onClick={() => startEdit(p)} className={ghostButton}>
+                      Editar
+                    </button>
+                    <button type="button" onClick={() => setConfirming(p.id)} className={ghostButton}>
+                      Quitar
+                    </button>
+                  </>
                 )}
               </div>
+              {isEditing && editValue && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (changingPin && !validPin(editValue.newPin!)) return setEditState({ kind: 'error', message: 'El PIN nuevo tiene que ser de 4 números.' })
+                    if (changingPin && editValue.newPin !== editPin2) return setEditState({ kind: 'error', message: 'Los dos PIN nuevos no coinciden.' })
+                    run(setEditState, async () => {
+                      await store.adminUpdateProfile(session!, p.id, { ...editValue, newPin: changingPin ? editValue.newPin : null })
+                      setEditing(null)
+                      setEditValue(null)
+                    })
+                  }}
+                  className="mt-3 space-y-4 border-t border-ink pt-3"
+                >
+                  <Field label="Nombre">
+                    <input aria-label="Nombre" value={editValue.name} maxLength={16} onChange={(e) => setEditValue({ ...editValue, name: e.target.value })} className={inputClass} />
+                  </Field>
+                  <Field label="Color">
+                    <ColorPicker value={editValue.color} taken={snap.players.filter((x) => x.id !== p.id).map((x) => x.color)} onChange={(color) => setEditValue({ ...editValue, color })} />
+                  </Field>
+                  <Field label="Rango de salida">
+                    <RankPicker rankIndex={editValue.startRank} pct={editValue.startPct} onChange={(startRank, startPct) => setEditValue({ ...editValue, startRank, startPct })} />
+                  </Field>
+                  <Field label="Cambiar PIN" hint="Opcional" help="Déjalo vacío para seguir con el mismo.">
+                    <div className="flex flex-wrap gap-3">
+                      <PinInput label="PIN nuevo" value={editValue.newPin ?? ''} onChange={(newPin) => setEditValue({ ...editValue, newPin })} />
+                      {changingPin && <PinInput label="Repite el PIN nuevo" value={editPin2} onChange={setEditPin2} />}
+                    </div>
+                  </Field>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="submit" disabled={editState.kind === 'saving'} className={primaryButton}>
+                      {editState.kind === 'saving' ? 'Guardando…' : 'Guardar cambios'}
+                    </button>
+                    <button type="button" onClick={() => { setEditing(null); setEditValue(null) }} className={ghostButton}>
+                      Cancelar
+                    </button>
+                    {editState.kind === 'error' && (
+                      <span role="alert" className="text-sm text-down">{editState.message}</span>
+                    )}
+                    {editState.kind === 'saved' && (
+                      <span className="font-sans font-bold tracking-wide text-up uppercase">Guardado</span>
+                    )}
+                  </div>
+                </form>
+              )}
               {confirming === p.id && (
                 <div className="mt-3 space-y-3 border-t border-down/50 pt-3">
                   <p className="text-sm">

@@ -279,7 +279,20 @@ begin
 end $$;
 
 grant execute on function public.join_race, public.login, public.logout, public.add_matches, public.delete_match,
-  public.update_profile, public.save_race, public.get_invite, public.reset_invite, public.remove_player to anon, authenticated;
+  public.update_profile, public.admin_update_profile, public.save_race, public.get_invite, public.reset_invite, public.remove_player to anon, authenticated;
 
--- Tiempo real: todos ven las partidas nuevas al momento.
-alter publication supabase_realtime add table public.matches, public.players, public.race;
+-- ---------- Funciones de administrador (organizador) ----------
+
+create or replace function public.admin_update_profile(p_token text, p_player uuid, p_name text, p_color text, p_start_rank int, p_start_pct int, p_new_pin text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_me public.players := public._organizer(p_token);
+begin
+  perform public._check_profile(p_player, p_name, p_color, p_start_rank, p_start_pct);
+  update public.players set name = trim(p_name), color = p_color, start_rank = p_start_rank, start_pct = p_start_pct where id = p_player;
+  if p_new_pin is not null then
+    if p_new_pin !~ '^\d{4}$' then
+      raise exception 'El PIN nuevo tiene que ser de 4 números.';
+    end if;
+    update public.player_secrets set pin_hash = crypt(p_new_pin, gen_salt('bf')) where player_id = p_player;
+  end if;
+end $$;

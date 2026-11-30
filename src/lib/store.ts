@@ -13,6 +13,7 @@ export interface Store {
   addMatches(session: Session, matches: NewMatch[]): Promise<void>
   deleteMatch(session: Session, id: string): Promise<void>
   updateProfile(session: Session, profile: ProfileInput): Promise<void>
+  adminUpdateProfile(session: Session, playerId: string, profile: ProfileInput): Promise<void>
   saveRace(session: Session, race: Race): Promise<void>
   getInvite(session: Session): Promise<string>
   resetInvite(session: Session): Promise<string>
@@ -184,6 +185,18 @@ function createLocalStore(): Store {
       if (profile.newPin) data.pins[me.id] = await hashPin(me.id, profile.newPin)
       save(data)
     },
+    async adminUpdateProfile(session, playerId, profile) {
+      const data = readLocal()
+      const me = whoIs(data, session)
+      if (!me.isOrganizer) throw new Error('Solo el organizador puede editar corredores.')
+      const target = data.snap.players.find((p) => p.id === playerId)
+      if (!target) throw new Error('Ese corredor ya no está en la carrera.')
+      checkProfile(data.snap.players, target.id, profile.name, profile.color, profile.startRank, profile.startPct)
+      if (profile.newPin !== null && !validPin(profile.newPin)) throw new Error('El PIN nuevo tiene que ser de 4 números.')
+      Object.assign(target, { name: profile.name.trim(), color: profile.color, startRank: profile.startRank, startPct: profile.startPct })
+      if (profile.newPin) data.pins[target.id] = await hashPin(target.id, profile.newPin)
+      save(data)
+    },
     async saveRace(session, race) {
       const data = readLocal()
       if (!whoIs(data, session).isOrganizer) throw new Error('Solo el organizador puede cambiar las reglas.')
@@ -336,6 +349,17 @@ function createSupabaseStore(db: SupabaseClient): Store {
     async updateProfile(s, p) {
       await rpc('update_profile', {
         p_token: s.token,
+        p_name: p.name.trim(),
+        p_color: p.color,
+        p_start_rank: p.startRank,
+        p_start_pct: p.startPct,
+        p_new_pin: p.newPin,
+      })
+    },
+    async adminUpdateProfile(s, playerId, p) {
+      await rpc('admin_update_profile', {
+        p_token: s.token,
+        p_player: playerId,
         p_name: p.name.trim(),
         p_color: p.color,
         p_start_rank: p.startRank,
