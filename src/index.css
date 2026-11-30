@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/barlow-condensed/700.css';
+@import '@fontsource/barlow-condensed/800.css';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  /* Asfalto de noche: azul tinta, nunca negro puro */
+  --color-ink: #0f1a2b;
+  --color-ink-2: #15233a;
+  --color-ink-3: #1d2f4c;
+  --color-line: #2a3f60;
+  --color-fg: #eaf0f8;
+  --color-muted: #9aabc4;
+
+  /* Maillots */
+  --color-p1: #ffd21f;
+  --color-on-p1: #1c1600;
+  --color-p2: #ff52a8;
+  --color-on-p2: #24000f;
+
+  --color-up: #52e391;
+  --color-down: #ff7366;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: 'tnum' 1;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--color-ink);
+  }
+  ::selection {
+    background: var(--color-p1);
+    color: var(--color-on-p1);
+  }
+  input,
+  textarea {
+    caret-color: var(--color-p1);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  * {
+    scrollbar-color: var(--color-line) transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  input[type='range'] {
+    accent-color: var(--color-fg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
