@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Crown, Flame } from 'lucide-react'
 import { Bib, Marked } from '../components/Bib'
+import { Countdown } from '../components/Countdown'
 import { primaryButton } from '../components/controls'
 import { RankLadder } from '../components/RankLadder'
 import { MatchRow } from '../components/MatchRow'
@@ -7,6 +8,7 @@ import { describeDelta, formatDistance, rankLabel, RANKS, sortByDate, UNREAL } f
 import { byId, dorsal, jersey } from '../lib/players'
 import type { Stats } from '../lib/stats'
 import { MAX_PLAYERS, type Player, type Snapshot } from '../lib/types'
+import type { ReactNode } from 'react'
 
 function daysLeft(seasonEnd: string | null): number | null {
   if (!seasonEnd) return null
@@ -120,10 +122,11 @@ export function RaceView({
   const second = ranking[1]
   const tiedTop = ranking.filter((s) => s.position === 1)
   const winner = ranking.find((s) => s.standing.rankIndex >= UNREAL)
+  const milestonePlayers = ranking.filter((s) => s.standing.rankIndex >= 12 && s.standing.rankIndex < UNREAL)
   const started = snap.matches.length > 0
   const mine = me ? stats.byPlayer.get(me.id) : undefined
   const left = daysLeft(snap.race.seasonEnd)
-  const recent = sortByDate(snap.matches).reverse().slice(0, 5)
+  const recent = sortByDate(snap.matches).reverse().slice(0, 8)
 
   let headline
   let explain = ''
@@ -161,10 +164,12 @@ export function RaceView({
         : `Vas en ${mine.position}º lugar, a ${formatDistance(mine.behindLeader)} de ${leader.player.name}.`
   }
 
-  const season = [
-    left !== null && (left === 0 ? 'Hoy es el último día de la temporada.' : `Quedan ${left} días de temporada.`),
-    snap.race.stake && `Se juegan: ${snap.race.stake}.`,
-  ].filter(Boolean)
+  const seasonLines: ReactNode[] = []
+  if (left !== null) {
+    if (left === 0) seasonLines.push('Hoy es el último día de la temporada.')
+    else seasonLines.push(<>Quedan <Countdown seasonEnd={snap.race.seasonEnd} /> de temporada.</>)
+  }
+  if (snap.race.stake) seasonLines.push(`Se juegan: ${snap.race.stake}.`)
 
   const num = (p: Player) => dorsal(snap.players, p.id)
   const gapLabel = (points: number) => `+${formatDistance(points).replace(/ subrangos?/, ' sub')}`
@@ -175,16 +180,28 @@ export function RaceView({
         <h1 className="rubric text-[3.1rem] leading-[0.88] text-balance sm:text-[4.6rem]">{headline}</h1>
         <p className="max-w-prose text-[1.15rem] leading-snug">{explain}</p>
         {mineLine && <p className="font-sans text-xl font-extrabold tracking-wide uppercase">{mineLine}</p>}
-        {season.length > 0 && (
+        {seasonLines.length > 0 && (
           <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-ink/40 pt-2 font-sans text-[0.95rem] font-bold tracking-wide text-muted uppercase">
-            {season.map((line) => (
-              <span key={String(line)}>{line}</span>
+            {seasonLines.map((line, i) => (
+              <span key={i}>{line}</span>
             ))}
           </p>
         )}
       </section>
 
       {!started && <FirstSteps snap={snap} me={me} onLog={onLog} onInvite={onInvite} onEnter={onEnter} />}
+
+      {milestonePlayers.length > 0 && !winner && (
+        <section className="double-rule space-y-2 bg-cota/10 p-4">
+          <h2 className="rubric text-[1.5rem]">Hito</h2>
+          <p className="max-w-prose leading-snug">
+            {milestonePlayers.map((s) => s.player.name).join(', ')}{' '}
+            {milestonePlayers.length === 1 ? 'ha llegado' : 'han llegado'} a{' '}
+            <strong className="font-sans font-extrabold uppercase">{RANKS[milestonePlayers[0].standing.rankIndex].tier}</strong>
+            {milestonePlayers.length > 1 ? 's' : ''}. ¡Sigue la carrera!
+          </p>
+        </section>
+      )}
 
       <figure className="double-rule space-y-4">
         <div className="flex items-baseline justify-between gap-3">
@@ -205,7 +222,9 @@ export function RaceView({
           <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">Diferencia</span>
         </div>
         <ol className="divide-y divide-ink/25 border-y border-ink">
-          {ranking.map((s) => {
+          {ranking.map((s, i) => {
+            const prevPlayer = i > 0 ? ranking[i - 1] : null
+            const gapToNext = prevPlayer ? prevPlayer.standing.score - s.standing.score : 0
             const j = jersey(s.player)
             const rank = RANKS[s.standing.rankIndex]
             const isMe = s.player.id === me?.id
@@ -215,7 +234,7 @@ export function RaceView({
                 <span className="w-7 shrink-0 pt-0.5 text-right font-display text-[2.1rem] leading-none font-black" aria-label={`Lugar ${s.position}`}>
                   {s.position}
                 </span>
-                <Bib player={s.player} number={num(s.player)} ring={isMe} />
+                <Bib player={s.player} number={num(s.player)} ring={isMe} pulse={s.todayDelta > 0} />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -259,6 +278,11 @@ export function RaceView({
                         <Flame size={14} strokeWidth={2.5} aria-hidden className="text-cota" /> {s.streak} seguidas subiendo
                       </span>
                     )}
+                    {prevPlayer && gapToNext > 0 && (
+                      <span className="ml-2 font-sans font-bold tracking-wide text-ink uppercase">
+                        · a {formatDistance(gapToNext)} de {prevPlayer.player.name}
+                      </span>
+                    )}
                   </p>
                 </div>
               </li>
@@ -269,7 +293,7 @@ export function RaceView({
 
       {started && (
         <section className="double-rule space-y-1">
-          <h2 className="rubric pb-1 text-[1.75rem]">Últimas partidas</h2>
+          <h2 className="rubric pb-1 text-[1.75rem]">Feed de partidas</h2>
           <ul className="divide-y divide-ink/25">
             {recent.map((m) => {
               const p = byId(snap.players, m.playerId)
