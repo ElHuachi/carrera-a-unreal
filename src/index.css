@@ -8,8 +8,8 @@
 @import '@fontsource-variable/newsreader/opsz-italic';
 
 /*
- * Libro de ruta: la guía impresa que reciben los equipos antes de una etapa.
- * Papel de periódico, tinta casi negra, filetes finos y el rojo de las cotas.
+ * De fondo, la isla vista desde el mar (public/fondo-fortnite.jpg, con public/fondo.svg de respaldo)
+ * y el contenido en tarjetas claras encima. Tipografía condensada y pesada, como un lobby de juego.
  * Los colores de cada corredor (maillots) viven en lib/players.ts.
  */
 @theme {
@@ -17,24 +17,28 @@
   --font-sans: 'Big Shoulders Text', 'Arial Narrow', sans-serif;
   --font-serif: 'Newsreader Variable', Georgia, serif;
 
-  --color-paper: #f2ead8;
-  --color-paper-2: #e9dfc8;
-  --color-paper-3: #ddd0b2;
-  --color-rule: #b8a98a;
-  --color-ink: #1c1915;
-  --color-muted: #5f5648;
+  /* Tarjetas claras sobre el fondo de la isla: blanco frío y tinta azul noche. */
+  --color-paper: #f6f8ff;
+  --color-paper-2: #e7ecfb;
+  --color-paper-3: #d4dcf3;
+  --color-rule: #a8b3d8;
+  --color-ink: #0e1236;
+  --color-muted: #4d5683;
 
-  /* Rojo de cota: cima, kilómetros, avisos. Poco y con intención. */
-  --color-cota: #c7322a;
+  /* Morado de tormenta: títulos clave, avisos y el estado activo. */
+  --color-cota: #7a22e0;
+  --color-storm: #b04bff;
+  --color-sky: #2a5fd8;
+  --color-gold: #ffcf2e;
 
-  --color-up: #1d6b38;
-  --color-down: #b3261e;
+  --color-up: #17803d;
+  --color-down: #c42727;
 }
 
 @layer base {
   html {
     color-scheme: light;
-    background: var(--color-paper);
+    background: #0a1a5c;
     color: var(--color-ink);
     font-family: var(--font-serif);
     font-size: 17px;
@@ -44,9 +48,20 @@
   }
   body {
     min-height: 100dvh;
-    /* Grano de papel: ruido muy suave para que el fondo no sea un plano digital. */
-    background-color: var(--color-paper);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background: transparent;
+  }
+  /* Fondo fijo (también en iPhone, donde background-attachment: fixed no funciona). */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    /* Imagen oficial de la isla (fortnite.com, uso de fans no comercial). Si no carga, queda la ilustración propia. */
+    background:
+      linear-gradient(180deg, rgb(5 10 46 / 0.35), rgb(5 10 46 / 0.2) 35%, rgb(5 10 46 / 0.55) 75%, rgb(5 10 46 / 0.8)),
+      url('/fondo-fortnite.jpg') 55% center / cover no-repeat,
+      url('/fondo.svg') center / cover no-repeat,
+      #0a1a5c;
   }
   button,
   input,
@@ -81,6 +96,25 @@
 }
 
 @layer components {
+  /* Tarjeta de contenido: clara, con borde superior de tormenta y sombra profunda sobre la ilustración. */
+  .panel {
+    position: relative;
+    background: var(--color-paper);
+    border-radius: 14px;
+    border-top: 5px solid var(--color-cota);
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.5) inset,
+      0 1px 0 0 rgb(255 255 255 / 0.9) inset,
+      0 30px 60px -24px rgb(3 6 40 / 0.75),
+      0 0 0 1px rgb(14 18 54 / 0.25);
+  }
+  /* Texto sobre la ilustración: blanco con sombra dura, como los títulos de un lobby. */
+  .on-art {
+    color: #fff;
+    text-shadow:
+      0 2px 0 rgb(14 18 54 / 0.55),
+      0 6px 18px rgb(5 10 46 / 0.55);
+  }
   /* Etiqueta de sección del libro de ruta: mayúsculas condensadas con filete debajo. */
   .rubric {
     font-family: var(--font-display);

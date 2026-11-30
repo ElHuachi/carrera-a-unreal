@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Crown, Flame } from 'lucide-react'
 import { Bib, Marked } from '../components/Bib'
 import { primaryButton } from '../components/controls'
-import { RaceProfile } from '../components/RaceProfile'
+import { RankLadder } from '../components/RankLadder'
 import { MatchRow } from '../components/MatchRow'
 import { describeDelta, formatDistance, rankLabel, RANKS, sortByDate, UNREAL } from '../lib/ranks'
 import { byId, dorsal, jersey } from '../lib/players'
@@ -186,17 +186,14 @@ export function RaceView({
 
       {!started && <FirstSteps snap={snap} me={me} onLog={onLog} onInvite={onInvite} onEnter={onEnter} />}
 
-      <figure className="double-rule space-y-3">
+      <figure className="double-rule space-y-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="rubric text-[1.75rem]">Perfil de la etapa</h2>
-          <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">Puntos de rango</span>
+          <h2 className="rubric text-[1.75rem]">La subida a Unreal</h2>
+          <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">{ranking.length} jugadores</span>
         </div>
-        <div className="pt-6">
-          <RaceProfile ranking={ranking} meId={me?.id ?? null} />
-        </div>
+        <RankLadder ranking={ranking} meId={me?.id ?? null} />
         <figcaption className="max-w-prose text-[0.95rem] leading-snug text-muted italic">
-          La montaña es la escalera de rangos: Bronce abajo a la izquierda, Unreal en la cima. Cada círculo es un corredor con su inicial
-          {me ? '; el tuyo lleva un aro, y el tramo de tu color es lo que te falta para alcanzar al líder.' : '.'}
+          Cada barra es un jugador y avanza de izquierda a derecha por los niveles. Quien llegue primero al final, a Unreal, gana.
         </figcaption>
       </figure>
 

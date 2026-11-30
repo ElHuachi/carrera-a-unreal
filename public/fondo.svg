@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1a5c"/>
+      <stop offset=".45" stop-color="#2a5fd8"/>
+      <stop offset=".72" stop-color="#5fa4ff"/>
+      <stop offset="1" stop-color="#ffc979"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".28" cy=".62" r=".35">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/>
+      <stop offset=".25" stop-color="#ffd98a" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="storm" cx=".3" cy=".62" r="1">
+      <stop offset=".58" stop-color="#8f3cff" stop-opacity="0"/>
+      <stop offset=".64" stop-color="#b98aff" stop-opacity=".35"/>
+      <stop offset=".67" stop-color="#e6d4ff" stop-opacity=".9"/>
+      <stop offset=".7" stop-color="#8a3cf0" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#2a0b6b" stop-opacity=".92"/>
+    </radialGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f9c52"/>
+      <stop offset="1" stop-color="#1d5a33"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b7a46"/>
+      <stop offset="1" stop-color="#0f3524"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6a8fd6"/>
+      <stop offset="1" stop-color="#8fb3ea"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fb6e8"/>
+      <stop offset="1" stop-color="#1a5fae"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+
+  <rect width="1440" height="960" fill="url(#sky)"/>
+  <rect width="1440" height="960" fill="url(#sun)"/>
+
+  <!-- estrellas tenues arriba -->
+  <g fill="#fff" opacity=".7">
+    <circle cx="120" cy="60" r="1.6"/><circle cx="310" cy="120" r="1.2"/><circle cx="520" cy="40" r="1.4"/>
+    <circle cx="700" cy="95" r="1"/><circle cx="880" cy="30" r="1.5"/><circle cx="240" cy="190" r="1"/>
+    <circle cx="610" cy="170" r="1.1"/><circle cx="60" cy="230" r="1.2"/>
+  </g>
+
+  <!-- nubes -->
+  <g fill="#fff" filter="url(#soft)">
+    <g opacity=".85">
+      <ellipse cx="180" cy="330" rx="130" ry="34"/><ellipse cx="250" cy="305" rx="80" ry="40"/><ellipse cx="140" cy="312" rx="60" ry="30"/>
+    </g>
+    <g opacity=".7">
+      <ellipse cx="640" cy="250" rx="150" ry="30"/><ellipse cx="700" cy="228" rx="90" ry="38"/>
+    </g>
+    <g opacity=".6">
+      <ellipse cx="460" cy="430" rx="110" ry="22"/><ellipse cx="510" cy="414" rx="60" ry="26"/>
+    </g>
+  </g>
+
+  <!-- montañas lejanas -->
+  <path d="M0 610 L120 560 L220 590 L360 520 L470 575 L600 540 L720 585 L840 548 L980 600 L1100 560 L1240 610 L1440 570 L1440 700 L0 700 Z" fill="url(#far)" opacity=".75"/>
+
+  <!-- mar -->
+  <rect y="640" width="1440" height="320" fill="url(#sea)"/>
+  <g stroke="#bfeaff" stroke-width="3" stroke-linecap="round" opacity=".55">
+    <path d="M90 690 h60"/><path d="M300 720 h40"/><path d="M1180 700 h70"/><path d="M1320 760 h40"/><path d="M60 800 h50"/>
+  </g>
+
+  <!-- isla -->
+  <path d="M140 960 C200 760 360 700 520 690 C640 682 700 640 820 650 C980 662 1080 720 1200 760 C1300 800 1360 880 1400 960 Z" fill="url(#hill1)"/>
+  <path d="M160 960 C230 800 330 760 470 750 L560 748 C620 746 600 960 600 960 Z" fill="#e9d28c" opacity=".55"/>
+  <path d="M520 960 C600 820 760 760 900 770 C1040 780 1160 840 1260 960 Z" fill="url(#hill2)"/>
+
+  <!-- torre de vigilancia -->
+  <g transform="translate(940 600)">
+    <path d="M-30 80 L-14 0 M30 80 L14 0 M-24 52 L24 52 M-20 30 L20 30 M-24 52 L20 30 M24 52 L-20 30" stroke="#3b2a1d" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="-26" y="-22" width="52" height="24" fill="#6b4a2f" stroke="#2b1d12" stroke-width="3"/>
+    <path d="M-34 -22 L0 -46 L34 -22 Z" fill="#c7322a" stroke="#2b1d12" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+
+  <!-- pinos -->
+  <g fill="#14492b" stroke="#0b2a18" stroke-width="2" stroke-linejoin="round">
+    <path d="M300 760 l-26 50 h52 Z M300 735 l-20 40 h40 Z"/>
+    <path d="M345 770 l-22 44 h44 Z M345 748 l-17 34 h34 Z"/>
+    <path d="M680 700 l-24 46 h48 Z M680 676 l-19 38 h38 Z"/>
+    <path d="M1090 760 l-28 54 h56 Z M1090 733 l-22 42 h44 Z"/>
+    <path d="M1140 785 l-22 44 h44 Z M1140 763 l-17 34 h34 Z"/>
+    <path d="M760 690 l-20 40 h40 Z"/>
+  </g>
+
+  <!-- la tormenta se cierra desde la derecha -->
+  <rect width="1440" height="960" fill="url(#storm)"/>
+  <g stroke="#f2e3ff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M1300 120 l-30 70 l26 -6 l-34 88" filter="url(#glow)" stroke="#d9b8ff"/>
+    <path d="M1300 120 l-30 70 l26 -6 l-34 88"/>
+    <path d="M1380 380 l-22 52 l20 -4 l-26 66" filter="url(#glow)" stroke="#d9b8ff"/>
+    <path d="M1380 380 l-22 52 l20 -4 l-26 66" stroke-width="3"/>
+  </g>
+
+  <!-- viñeta inferior para que el contenido se lea -->
+  <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset=".55" stop-color="#050a2e" stop-opacity="0"/>
+    <stop offset="1" stop-color="#050a2e" stop-opacity=".55"/>
+  </linearGradient>
+  <rect width="1440" height="960" fill="url(#fade)"/>
+</svg>

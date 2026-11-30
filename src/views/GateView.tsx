@@ -5,7 +5,6 @@ import { COLOR_IDS, jersey, validPin } from '../lib/players'
 import { store } from '../lib/store'
 import { MAX_PLAYERS, type ColorId, type Session, type Snapshot } from '../lib/types'
 
-
 function ErrorMsg({ error }: { error: string | null }) {
   if (!error) return null
   return (
@@ -41,7 +40,16 @@ function JoinForm({ snap, inviteCode, onSession }: { snap: Snapshot; inviteCode:
     if (pin !== pin2) return setError('Los dos PIN no coinciden. Escríbelo otra vez.')
     setBusy(true)
     try {
-      onSession(await store.join({ inviteCode: first ? null : code.trim(), name, color, pin, startRank: rank.rankIndex, startPct: rank.pct }))
+      onSession(
+        await store.join({
+          inviteCode: first ? null : code.trim(),
+          name,
+          color,
+          pin,
+          startRank: rank.rankIndex,
+          startPct: rank.pct,
+        }),
+      )
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -77,7 +85,12 @@ function JoinForm({ snap, inviteCode, onSession }: { snap: Snapshot; inviteCode:
 
       <ErrorMsg error={error} />
 
-      <button type="submit" disabled={busy} className="min-h-14 w-full font-display text-[1.6rem] font-black text-ink uppercase ring-2 ring-ink transition-transform active:translate-y-px disabled:opacity-60" style={{ background: jersey({ color }).hex }}>
+      <button
+        type="submit"
+        disabled={busy}
+        className="min-h-14 w-full font-display text-[1.6rem] font-black text-ink uppercase ring-2 ring-ink transition-transform active:translate-y-px disabled:opacity-60"
+        style={{ background: jersey({ color }).hex }}
+      >
         {busy ? 'Un momento…' : first ? 'Crear la carrera' : 'Unirme a la carrera'}
       </button>
     </form>
@@ -137,53 +150,60 @@ export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snaps
   const organizer = snap.players.find((p) => p.isOrganizer)
 
   return (
-    <main className="mx-auto max-w-xl space-y-10 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-14">
-      <div className="space-y-4">
-        <div className="border-b-[3px] border-ink pb-3">
-          <h1 className="font-display text-[4.6rem] leading-[0.8] font-black tracking-[-0.01em] uppercase sm:text-[6rem]">
-            Carrera
-            <br />a <span className="text-cota">Unreal</span>
-          </h1>
-        </div>
-        <p className="mt-[3px] border-t border-ink pt-1.5 font-sans text-[0.85rem] font-bold tracking-[0.1em] text-muted uppercase">Libro de ruta · Ranked Zero Build · de 2 a 6 corredores</p>
-        <p className="max-w-prose pt-2 text-[1.15rem] leading-snug">
-          {first
-            ? 'Todavía no hay carrera. Créala tú: vas a ser el organizador y podrás invitar a tus amigos con un link.'
-            : inviteCode
-              ? `${organizer?.name ?? 'Un amigo'} te invitó a la carrera. Hay ${snap.players.length} de ${MAX_PLAYERS} corredores inscritos.`
-              : `Hay ${snap.players.length} de ${MAX_PLAYERS} corredores inscritos. Entra con tu nombre y tu PIN.`}
+    <div className="mx-auto max-w-xl px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-14">
+      <div className="mb-6 space-y-3">
+        <h1 className="on-art font-display text-[4.8rem] leading-[0.8] font-black tracking-[-0.01em] uppercase italic sm:text-[6.4rem]">
+          Carrera
+          <br />a <span className="text-gold">Unreal</span>
+        </h1>
+        <p className="border-t-2 border-white/40 pt-2 font-sans text-[0.85rem] font-bold tracking-[0.1em] text-white/85 uppercase [text-shadow:0_1px_2px_rgb(5_10_46/0.6)]">
+          Ranked Zero Build · de 2 a 6 jugadores
         </p>
       </div>
-
-      {!first && (
-        <div role="tablist" className="grid grid-cols-2 ring-2 ring-ink">
-          {(
-            [
-              ['login', 'Ya estoy inscrito'],
-              ['join', 'Soy nuevo'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`min-h-12 font-sans text-lg font-extrabold tracking-wide uppercase transition-colors ${tab === id ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2'}`}
-            >
-              {label}
-            </button>
-          ))}
+      <main className="panel space-y-10 px-4 pt-7 pb-10 sm:px-8">
+        <div className="space-y-4">
+          <p className="max-w-prose text-[1.15rem] leading-snug">
+            {first
+              ? 'Todavía no hay carrera. Créala tú: vas a ser el organizador y podrás invitar a tus amigos con un link.'
+              : inviteCode
+                ? `${organizer?.name ?? 'Un amigo'} te invitó a la carrera. Hay ${snap.players.length} de ${MAX_PLAYERS} corredores inscritos.`
+                : `Hay ${snap.players.length} de ${MAX_PLAYERS} corredores inscritos. Entra con tu nombre y tu PIN.`}
+          </p>
         </div>
-      )}
 
-      {tab === 'login' && !first ? <LoginForm snap={snap} onSession={onSession} /> : <JoinForm snap={snap} inviteCode={inviteCode} onSession={onSession} />}
+        {!first && (
+          <div role="tablist" className="grid grid-cols-2 ring-2 ring-ink">
+            {(
+              [
+                ['login', 'Ya estoy inscrito'],
+                ['join', 'Soy nuevo'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`min-h-12 font-sans text-lg font-extrabold tracking-wide uppercase transition-colors ${tab === id ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
-      {!first && (
-        <button type="button" onClick={onWatch} className={ghostButton}>
-          <Eye size={18} aria-hidden /> Solo quiero ver la carrera
-        </button>
-      )}
-    </main>
+        {tab === 'login' && !first ? <LoginForm snap={snap} onSession={onSession} /> : <JoinForm snap={snap} inviteCode={inviteCode} onSession={onSession} />}
+
+        {!first && (
+          <button type="button" onClick={onWatch} className={ghostButton}>
+            <Eye size={18} aria-hidden /> Solo quiero ver la carrera
+          </button>
+        )}
+      </main>
+      <p className="mt-6 px-2 text-center font-sans text-xs font-bold tracking-wide text-white/75 uppercase [text-shadow:0_1px_2px_rgb(5_10_46/0.8)]">
+        Proyecto de fans, sin relación con Epic Games. Fortnite e imágenes del juego © Epic Games.
+      </p>
+    </div>
   )
 }

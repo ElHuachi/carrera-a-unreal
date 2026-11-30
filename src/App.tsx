@@ -81,13 +81,15 @@ export default function App() {
 
   if (loadError && !snap)
     return (
-      <main className="mx-auto max-w-md space-y-4 px-4 py-16">
-        <h1 className="rubric text-5xl">No se pudo cargar la carrera</h1>
-        <p className="text-muted">{loadError}</p>
-        <button type="button" onClick={reload} className={primaryButton}>
-          Reintentar
-        </button>
-      </main>
+      <div className="mx-auto max-w-md px-4 py-16">
+        <main className="panel space-y-4 px-6 py-8">
+          <h1 className="rubric text-5xl">No se pudo cargar la carrera</h1>
+          <p className="text-muted">{loadError}</p>
+          <button type="button" onClick={reload} className={primaryButton}>
+            Reintentar
+          </button>
+        </main>
+      </div>
     )
   if (!snap || !stats) return null
 
@@ -120,31 +122,31 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-2xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32">
-      <header className="mb-9">
-        <div className="flex items-end justify-between gap-3 border-b-[3px] border-ink pb-2.5">
-          <button type="button" onClick={() => go('race')} className="text-left font-display text-[2.35rem] leading-[0.82] font-black tracking-[-0.01em] uppercase">
+      <header className="mb-6 sm:mb-8">
+        <div className="flex items-end justify-between gap-3 pb-3">
+          <button type="button" onClick={() => go('race')} className="on-art text-left font-display text-[2.6rem] leading-[0.8] font-black tracking-[-0.01em] uppercase italic sm:text-[3.2rem]">
             Carrera
-            <br />a Unreal
+            <br />a <span className="text-gold">Unreal</span>
           </button>
           {me ? (
-            <span className="flex items-center gap-2.5">
-              <span className="text-right font-sans leading-tight">
-                <span className="block text-xs font-bold tracking-[0.12em] text-muted uppercase">Corredor</span>
+            <span className="flex items-center gap-2.5 rounded-xl bg-ink/55 py-1.5 pr-1.5 pl-3 ring-1 ring-white/25 backdrop-blur-md">
+              <span className="text-right font-sans leading-tight text-white">
+                <span className="block text-xs font-bold tracking-[0.12em] text-white/70 uppercase">Jugador</span>
                 <span className="block text-lg font-extrabold uppercase">{me.name}</span>
               </span>
               <Bib player={me} number={dorsal(snap.players, me.id)} />
             </span>
           ) : (
-            <span className="font-sans text-sm font-bold tracking-[0.12em] text-muted uppercase">Solo viendo</span>
+            <span className="on-art font-sans text-sm font-bold tracking-[0.12em] uppercase">Solo viendo</span>
           )}
         </div>
-        <div className="mt-[3px] flex justify-between gap-3 border-t border-ink pt-1.5 font-sans text-[0.8rem] font-bold tracking-[0.1em] text-muted uppercase">
+        <div className="flex justify-between gap-3 border-t-2 border-white/40 pt-2 font-sans text-[0.8rem] font-bold tracking-[0.1em] text-white/85 uppercase [text-shadow:0_1px_2px_rgb(5_10_46/0.6)]">
           <span>Ranked Zero Build · Bronce → Unreal</span>
           <span className="shrink-0">{new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}</span>
         </div>
       </header>
 
-      <main>
+      <main className="panel px-4 pt-7 pb-9 sm:px-8 sm:pt-9">
         {view === 'race' && <RaceView snap={snap} stats={stats} me={me} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} />}
         {view === 'log' && me && session && (
           <LogView
@@ -176,14 +178,21 @@ export default function App() {
         )}
       </main>
 
+      <p className="mt-6 px-2 text-center font-sans text-xs font-bold tracking-wide text-white/75 uppercase [text-shadow:0_1px_2px_rgb(5_10_46/0.8)]">
+        Proyecto de fans, sin relación con Epic Games. Fortnite e imágenes del juego © Epic Games.
+      </p>
+
       {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md bg-ink px-4 py-3 text-center font-display text-2xl font-extrabold text-paper uppercase shadow-[0_10px_24px_-6px_rgb(40_30_15/0.45)]">
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md bg-ink px-4 py-3 text-center font-display text-2xl font-extrabold text-paper uppercase shadow-[0_10px_24px_-6px_rgb(40_30_15/0.45)]"
+        >
           {toast}
         </div>
       )}
 
       {view !== 'log' && (
-        <nav className="fixed inset-x-0 bottom-0 z-10 border-t-[3px] border-ink bg-paper/95 px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-1px_0_0_var(--color-paper),0_-2px_0_0_var(--color-ink)] backdrop-blur-sm">
+        <nav className="fixed inset-x-0 bottom-0 z-10 border-t-[3px] border-cota bg-paper/95 px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_30px_-10px_rgb(3_6_40/0.6)] backdrop-blur-md">
           <div className="mx-auto flex max-w-2xl items-center gap-1">
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
