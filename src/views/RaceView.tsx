@@ -87,11 +87,11 @@ function HowItWorks({ open }: { open: boolean }) {
           (Diamante, Élite, Campeón) son más empinados porque cuesta más subirlos.
         </p>
         <p>
-          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong>, por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong> Por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
           “1 subrango y 40%” significa que hace falta llenar una barra entera y otro 40%.
         </p>
         <p>
-          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong>, cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
+          <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Después de cada partida</strong> Cada quien registra la suya desde su celular. Si juegan en equipo, uno puede registrarla por todos. La
           web calcula sola cuánto subió o bajó cada uno.
         </p>
         <p>
