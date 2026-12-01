@@ -1,4 +1,4 @@
-import { Eye } from 'lucide-react'
+import { ArrowLeft, Eye } from 'lucide-react'
 import { useState } from 'react'
 import { Chip, ColorPicker, Field, ghostButton, inputClass, PinInput, primaryButton, RankPicker } from '../components/controls'
 import { COLOR_IDS, jersey, validPin } from '../lib/players'
@@ -144,7 +144,19 @@ function LoginForm({ snap, onSession }: { snap: Snapshot; onSession: (s: Session
   )
 }
 
-export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snapshot; inviteCode: string | null; onSession: (s: Session) => void; onWatch: () => void }) {
+export function GateView({
+  snap,
+  inviteCode,
+  onSession,
+  onWatch,
+  onBack,
+}: {
+  snap: Snapshot
+  inviteCode: string | null
+  onSession: (s: Session) => void
+  onWatch: () => void
+  onBack?: () => void
+}) {
   const first = snap.players.length === 0
   const [tab, setTab] = useState<'login' | 'join'>(inviteCode || first ? 'join' : 'login')
   const organizer = snap.players.find((p) => p.isOrganizer)
@@ -152,6 +164,15 @@ export function GateView({ snap, inviteCode, onSession, onWatch }: { snap: Snaps
   return (
     <div className="mx-auto max-w-xl px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-14">
       <div className="mb-6 space-y-3">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 font-sans text-sm font-extrabold tracking-wide text-white/90 uppercase hover:bg-white/12"
+          >
+            <ArrowLeft size={16} strokeWidth={2.75} aria-hidden /> Inicio
+          </button>
+        )}
         <h1 className="on-art font-display text-[4.8rem] leading-[0.8] font-black tracking-[-0.01em] uppercase italic sm:text-[6.4rem]">
           Carrera
           <br />a <span className="text-gold">Unreal</span>

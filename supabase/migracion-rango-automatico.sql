@@ -68,3 +68,6 @@ begin
   end if;
 end $$;
 grant execute on function public.set_epic_name to anon, authenticated;
+
+-- Que la API de Supabase vea las funciones nuevas sin esperar.
+notify pgrst, 'reload schema';
