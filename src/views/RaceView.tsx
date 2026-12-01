@@ -115,7 +115,7 @@ function HowItWorks({ open }: { open: boolean }) {
       <div className="max-w-prose space-y-5 pb-6 leading-relaxed text-ink/85">
         <p>
           <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">La carrera es la escalera de Ranked.</strong> Se sale de Bronce I y la meta es Unreal. Son 22 escalones: Bronce, Plata, Oro,
-          Platino, Diamante, Élite y As, cada uno con tres divisiones (I, II y III), y al final Unreal.
+          Platino, Diamante, Élite y Unreal, cada uno con tres divisiones (I, II y III), y al final Unreal.
         </p>
         <p>
           <strong className="mb-1 block font-sans text-[1.08em] font-extrabold tracking-wide text-ink uppercase">Un subrango es una división completa</strong> Por ejemplo de Oro I a Oro II. Dentro de cada una, la barra va de 0% a 100%. Por eso
