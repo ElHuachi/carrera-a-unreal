@@ -40,7 +40,17 @@ interface PlayerRow {
 
 export async function POST(): Promise<Response> {
   const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  let serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
+  if (!serviceKey) {
+    try {
+      const fsMod = await import('node:fs')
+      const content = (fsMod as any).readFileSync((process as any).cwd() + '/.env.local', 'utf8')
+      const m = content.match(/^SUPABASE_SERVICE_ROLE_KEY=(.+)$/m) || content.match(/^VITE_SUPABASE_SERVICE_ROLE_KEY=(.+)$/m)
+      serviceKey = m ? m[1].trim() : undefined
+    } catch {
+      serviceKey = undefined
+    }
+  }
   if (!url || !serviceKey) return json({ error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel.' }, 501)
   const db = createClient(url, serviceKey, { auth: { persistSession: false } })
 

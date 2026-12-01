@@ -1,9 +1,12 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Plugin, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // En producción Vercel publica api/*.ts como funciones. En `npm run dev` las servimos desde aquí con el mismo código.
-function localApi(): Plugin {
+function localApi(mode: string): Plugin {
+  const env = loadEnv(mode, process.cwd(), '')
+  // Inyecta las variables en process.env para que api/sincronizar.ts las vea en dev.
+  Object.assign(process.env, env)
   return {
     name: 'local-api',
     configureServer(server) {
@@ -31,6 +34,6 @@ function localApi(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), localApi()],
-})
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), localApi(mode)],
+}))
