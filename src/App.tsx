@@ -184,8 +184,7 @@ export default function App() {
       <header className="mb-6 sm:mb-8">
         <div className="flex items-end justify-between gap-3 pb-3">
           <button type="button" onClick={() => go('race')} className="on-art text-left font-display text-[2.6rem] leading-[0.8] font-black tracking-[-0.01em] uppercase italic sm:text-[3.2rem]">
-            Carrera
-            <br />a <span className="text-gold">Unreal</span>
+          <span className="text-gold">Unreal</span> Rush
           </button>
           {me ? (
             <span className="flex items-center gap-2.5 rounded-xl bg-ink/55 py-1.5 pr-1.5 pl-3 ring-1 ring-white/25 backdrop-blur-md">
