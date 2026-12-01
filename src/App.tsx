@@ -9,6 +9,7 @@ import { computeStats } from './lib/stats'
 import { readSession, store, writeSession } from './lib/store'
 import type { Session, Snapshot } from './lib/types'
 import { GateView } from './views/GateView'
+import { LandingView } from './views/LandingView'
 import { HistoryView } from './views/HistoryView'
 import { LogView } from './views/LogView'
 import { RaceView } from './views/RaceView'
@@ -35,6 +36,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(readSession)
   const [inviteCode, setInviteCode] = useState<string | null>(takeInviteCode)
   const [watching, setWatching] = useState(false)
+  // La portada se ve al llegar sin sesión; quien trae link de invitación va directo a unirse.
+  const [landing, setLanding] = useState(() => inviteCode === null)
   const [view, setView] = useState<View>('race')
   const [toast, setToast] = useState<string | null>(null)
 
@@ -129,11 +132,30 @@ export default function App() {
     )
   if (!snap || !stats) return null
 
+  if (!me && landing && !watching) {
+    return (
+      <LandingView
+        snap={snap}
+        stats={stats}
+        onStart={() => {
+          setLanding(false)
+          window.scrollTo({ top: 0 })
+        }}
+        onWatch={() => {
+          setLanding(false)
+          setWatching(true)
+          window.scrollTo({ top: 0 })
+        }}
+      />
+    )
+  }
+
   if (!me && (!watching || snap.players.length === 0)) {
     return (
       <GateView
         snap={snap}
         inviteCode={inviteCode}
+        onBack={inviteCode ? undefined : () => setLanding(true)}
         onWatch={() => setWatching(true)}
         onSession={(s) => {
           writeSession(s)

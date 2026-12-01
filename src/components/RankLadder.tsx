@@ -51,14 +51,14 @@ function Track({ children, me }: { children?: React.ReactNode; me?: boolean }) {
 
 export function RankLadder({ ranking, meId }: { ranking: PlayerStats[]; meId: string | null }) {
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       {/* Encabezado de niveles, alineado con las pistas */}
-      <div aria-hidden className="grid grid-cols-7 gap-0 pl-0 font-sans text-[0.72rem] font-extrabold tracking-wide uppercase sm:text-[0.8rem]">
+      <div aria-hidden className="grid grid-cols-7 gap-0 pl-0 font-sans text-[0.72rem] font-extrabold tracking-wide uppercase @md:text-[0.8rem]">
         {TIER_STYLE.map((t) => (
           <span key={t.name} className="flex items-center justify-center gap-1 truncate">
             <span className="size-2 shrink-0 rotate-45" style={{ background: t.color }} />
-            <span className="hidden sm:inline">{t.name}</span>
-            <span className="sm:hidden">{t.short}</span>
+            <span className="hidden @lg:inline">{t.name}</span>
+            <span className="@lg:hidden">{t.short}</span>
           </span>
         ))}
       </div>
