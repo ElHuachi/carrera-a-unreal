@@ -1,14 +1,15 @@
-import { ArrowDown, ArrowUp, RefreshCw, Trash2, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, RefreshCw, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { formatDelta, rankAt, rankLabel, RANKS, score } from '../lib/ranks'
 import { SYNC_NOTE } from '../lib/epic'
 import type { Match, Player } from '../lib/types'
 import { Bib } from './Bib'
 
-export function MatchRow({ match, player, number, delta, onDelete }: { match: Match; player: Player; number: number; delta: number; onDelete?: () => Promise<void> }) {
+export function MatchRow({ match, player, number, delta, teammates = [], onDelete }: { match: Match; player: Player; number: number; delta: number; teammates?: string[]; onDelete?: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
   const time = new Date(match.playedAt).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
   const synced = match.placement === null
   const win = match.placement === 1
@@ -57,12 +58,27 @@ export function MatchRow({ match, player, number, delta, onDelete }: { match: Ma
           <span>{formatDelta(delta).replace(/ subrangos?/, ' sub').replace(/^[+−]/, '')}</span>
           <span className="sr-only">{delta > 0 ? ' de subida' : delta < 0 ? ' de bajada' : ''}</span>
         </p>
+        <button type="button" aria-label={expanded ? 'Ocultar detalles' : 'Ver detalles'} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="-my-1.5 grid size-11 shrink-0 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-ink">
+          <ChevronDown size={18} strokeWidth={2.5} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+        </button>
         {onDelete && !confirming && (
           <button type="button" aria-label="Borrar partida" onClick={() => setConfirming(true)} className="-my-1.5 grid size-11 shrink-0 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-down">
             <Trash2 size={18} />
           </button>
         )}
       </div>
+      {expanded && (
+        <div className="mt-3 ml-12 space-y-1 border-t border-ink pt-3 text-[0.95rem]">
+          <p><strong className="font-sans font-extrabold uppercase">Lugar:</strong> {synced ? 'Sin registrar (rango sincronizado)' : win ? 'Victoria' : `${match.placement}º lugar`}</p>
+          <p><strong className="font-sans font-extrabold uppercase">Eliminaciones:</strong> {match.kills}</p>
+          <p>
+            <strong className="font-sans font-extrabold uppercase">Cómo jugó:</strong>{' '}
+            {match.togetherGroup ? `En equipo con ${teammates.length > 0 ? teammates.join(', ') : 'otros corredores'}` : 'Solo'}
+          </p>
+          <p><strong className="font-sans font-extrabold uppercase">Rango:</strong> {rankLabel(match.rankIndex, match.pct)}</p>
+          {match.note && <p><strong className="font-sans font-extrabold uppercase">Nota:</strong> {match.note}</p>}
+        </div>
+      )}
       {onDelete && confirming && (
         <div className="mt-3 ml-12 flex flex-wrap items-center gap-2 border-t border-down/50 pt-2">
           <span className="w-full text-[0.95rem]">¿Borrar esta partida? No se puede deshacer.</span>

@@ -8,7 +8,7 @@ import { MatchRow } from '../components/MatchRow'
 import { describeDelta, formatDistance, rankLabel, RANKS, sortByDate, UNREAL } from '../lib/ranks'
 import { byId, dorsal, jersey } from '../lib/players'
 import type { Stats } from '../lib/stats'
-import { MAX_PLAYERS, type Player, type Snapshot } from '../lib/types'
+import { MAX_PLAYERS, type Match, type Player, type Snapshot } from '../lib/types'
 import type { ReactNode } from 'react'
 
 function daysLeft(seasonEnd: string | null): number | null {
@@ -160,7 +160,15 @@ export function RaceView({
   const started = snap.matches.length > 0
   const mine = me ? stats.byPlayer.get(me.id) : undefined
   const left = daysLeft(snap.race.seasonEnd)
-  const recent = sortByDate(snap.matches).reverse().slice(0, 8)
+  const [feedLimit, setFeedLimit] = useState(10)
+  const sortedMatches = sortByDate(snap.matches).reverse()
+  const recent = sortedMatches.slice(0, feedLimit)
+  const teammatesOf = (m: Match) => m.togetherGroup
+    ? snap.matches
+        .filter((x) => x.togetherGroup === m.togetherGroup && x.id !== m.id)
+        .map((x) => byId(snap.players, x.playerId)?.name)
+        .filter((n): n is string => !!n)
+    : []
 
   let headline
   let explain = ''
@@ -326,17 +334,29 @@ export function RaceView({
         </ol>
       </section>
 
-      {started && (
-        <section className="double-rule space-y-1">
-          <h2 className="rubric pb-1 text-[1.75rem]">Feed de partidas</h2>
-          <ul className="divide-y divide-ink/25">
-            {recent.map((m) => {
-              const p = byId(snap.players, m.playerId)
-              return p ? <MatchRow key={m.id} match={m} player={p} number={num(p)} delta={stats.deltas.get(m.id) ?? 0} /> : null
-            })}
-          </ul>
-        </section>
-      )}
+        {started && (
+          <section className="double-rule space-y-1">
+            <div className="flex items-baseline justify-between gap-3 pb-1">
+              <h2 className="rubric text-[1.75rem]">Feed de partidas</h2>
+              <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">{recent.length} de {snap.matches.length}</span>
+            </div>
+            <ul className="divide-y divide-ink/25">
+              {recent.map((m) => {
+                const p = byId(snap.players, m.playerId)
+                return p ? <MatchRow key={m.id} match={m} player={p} number={num(p)} delta={stats.deltas.get(m.id) ?? 0} teammates={teammatesOf(m)} /> : null
+              })}
+            </ul>
+            {snap.matches.length > 10 && (
+              <button
+                type="button"
+                onClick={() => setFeedLimit((n) => (n <= 10 ? 30 : 10))}
+                className="mt-3 w-full py-3 font-sans font-extrabold tracking-wide text-ink uppercase ring-1 ring-ink/50 hover:bg-paper-2"
+              >
+                {feedLimit <= 10 ? `Historial · ver 20 más` : 'Ver solo las últimas 10'}
+              </button>
+            )}
+          </section>
+        )}
 
       <HowItWorks open={!started} />
     </div>
