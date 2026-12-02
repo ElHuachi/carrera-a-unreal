@@ -143,6 +143,7 @@ export function RaceView({
   onInvite,
   onEnter,
   onSync,
+  onEditMatch,
 }: {
   snap: Snapshot
   stats: Stats
@@ -152,6 +153,7 @@ export function RaceView({
   onInvite: () => void
   onEnter: () => void
   onSync: () => Promise<void>
+  onEditMatch: (id: string, kills: number, placement: number | null) => Promise<void>
 }) {
   const { ranking } = stats
   const leader = ranking[0]
@@ -355,7 +357,7 @@ export function RaceView({
             <ul className="divide-y divide-ink/25">
               {recent.map((m) => {
                 const p = byId(snap.players, m.playerId)
-                return p ? <MatchRow key={m.id} match={m} player={p} number={num(p)} delta={stats.deltas.get(m.id) ?? 0} teammates={teammatesOf(m)} /> : null
+                return p ? <MatchRow key={m.id} match={m} player={p} number={num(p)} delta={stats.deltas.get(m.id) ?? 0} teammates={teammatesOf(m)} onEdit={me && (m.playerId === me.id || me.isOrganizer) ? (kills, placement) => onEditMatch(m.id, kills, placement) : undefined} /> : null
               })}
             </ul>
             {snap.matches.length > 10 && (

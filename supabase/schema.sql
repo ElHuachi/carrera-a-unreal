@@ -326,3 +326,19 @@ grant execute on function public.set_epic_name to anon, authenticated;
 
 -- Que la API de Supabase vea las funciones nuevas sin esperar.
 notify pgrst, 'reload schema';
+
+-- Editar eliminaciones/lugar de una partida (el corredor dueño o el organizador).
+create or replace function public.update_match(p_token text, p_id uuid, p_kills int, p_placement int) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me public.players := public._token_player(p_token);
+  v_match public.matches;
+begin
+  select * into v_match from public.matches where id = p_id;
+  if v_match.id is null then raise exception 'Esa partida ya no existe.'; end if;
+  if v_match.player_id <> v_me.id and not v_me.is_organizer then raise exception 'Solo puedes editar tus partidas.'; end if;
+  if p_kills is null or p_kills not between 0 and 99 then raise exception 'Las eliminaciones tienen que estar entre 0 y 99.'; end if;
+  if p_placement is not null and (p_placement not between 1 and 100) then raise exception 'El lugar tiene que estar entre 1 y 100.'; end if;
+  update public.matches set kills = p_kills, placement = p_placement where id = p_id;
+end $$;
+grant execute on function public.update_match to anon, authenticated;

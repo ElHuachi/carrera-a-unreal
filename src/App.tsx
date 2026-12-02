@@ -172,6 +172,12 @@ export default function App() {
   const standings = new Map(stats.ranking.map((s) => [s.player.id, s.standing]))
   const enter = () => setWatching(false)
 
+  const editMatch = async (id: string, kills: number, placement: number | null) => {
+    if (!session) return
+    await after(() => store.updateMatch(session, id, kills, placement))
+    setToast('Partida actualizada')
+  }
+
   const syncNow = async () => {
     try {
       const r = await store.syncRanks()
@@ -219,7 +225,7 @@ export default function App() {
       </header>
 
       <main className="panel px-4 pt-7 pb-9 sm:px-8 sm:pt-9">
-        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} onSync={syncNow} />}
+        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} onSync={syncNow} onEditMatch={editMatch} />}
         {view === 'log' && me && session && (
           <LogView
             snap={snap}

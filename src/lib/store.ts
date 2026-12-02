@@ -13,6 +13,7 @@ export interface Store {
   logout(session: Session): Promise<void>
   addMatches(session: Session, matches: NewMatch[]): Promise<void>
   deleteMatch(session: Session, id: string): Promise<void>
+  updateMatch(session: Session, id: string, kills: number, placement: number | null): Promise<void>
   updateProfile(session: Session, profile: ProfileInput): Promise<void>
   adminUpdateProfile(session: Session, playerId: string, profile: ProfileInput): Promise<void>
   saveRace(session: Session, race: Race): Promise<void>
@@ -205,6 +206,18 @@ function createLocalStore(): Store {
       const match = data.snap.matches.find((m) => m.id === id)
       if (!match || match.createdBy !== me.id) throw new Error('Solo puedes borrar partidas que registraste tú.')
       data.snap.matches = data.snap.matches.filter((m) => m.id !== id)
+      save(data)
+    },
+    async updateMatch(session, id, kills, placement) {
+      const data = readLocal()
+      const me = whoIs(data, session)
+      const match = data.snap.matches.find((m) => m.id === id)
+      if (!match) throw new Error('Esa partida ya no existe.')
+      if (match.playerId !== me.id && !me.isOrganizer) throw new Error('Solo puedes editar tus partidas.')
+      if (kills < 0 || kills > 99) throw new Error('Las eliminaciones tienen que estar entre 0 y 99.')
+      if (placement !== null && (placement < 1 || placement > 100)) throw new Error('El lugar tiene que estar entre 1 y 100.')
+      match.kills = kills
+      match.placement = placement
       save(data)
     },
     async updateProfile(session, profile) {
@@ -415,6 +428,9 @@ function createSupabaseStore(db: SupabaseClient): Store {
     },
     async deleteMatch(s, id) {
       await rpc('delete_match', { p_token: s.token, p_id: id })
+    },
+    async updateMatch(s, id, kills, placement) {
+      await rpc('update_match', { p_token: s.token, p_id: id, p_kills: kills, p_placement: placement })
     },
     async updateProfile(s, p) {
       await rpc('update_profile', {

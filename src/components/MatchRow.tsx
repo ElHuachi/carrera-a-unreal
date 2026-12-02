@@ -1,15 +1,20 @@
-import { ArrowDown, ArrowUp, ChevronDown, RefreshCw, Trash2, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Pencil, RefreshCw, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { formatDelta, rankAt, rankLabel, RANKS, score } from '../lib/ranks'
 import { SYNC_NOTE } from '../lib/epic'
 import type { Match, Player } from '../lib/types'
 import { Bib } from './Bib'
 
-export function MatchRow({ match, player, number, delta, teammates = [], onDelete }: { match: Match; player: Player; number: number; delta: number; teammates?: string[]; onDelete?: () => Promise<void> }) {
+export function MatchRow({ match, player, number, delta, teammates = [], onEdit, onDelete }: { match: Match; player: Player; number: number; delta: number; teammates?: string[]; onEdit?: (kills: number, placement: number | null) => Promise<void>; onDelete?: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [editKills, setEditKills] = useState(match.kills)
+  const [editPlacement, setEditPlacement] = useState(match.placement ?? 1)
+  const [editBusy, setEditBusy] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
   const time = new Date(match.playedAt).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
   const synced = match.placement === null
   const win = match.placement === 1
@@ -67,6 +72,11 @@ export function MatchRow({ match, player, number, delta, teammates = [], onDelet
         <button type="button" aria-label={expanded ? 'Ocultar detalles' : 'Ver detalles'} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="-my-1.5 grid size-11 shrink-0 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-ink">
           <ChevronDown size={18} strokeWidth={2.5} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
         </button>
+        {onEdit && !editing && (
+          <button type="button" aria-label="Editar partida" onClick={() => { setEditKills(match.kills); setEditPlacement(match.placement ?? 1); setEditError(null); setEditing(true) }} className="-my-1.5 grid size-11 shrink-0 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-ink">
+            <Pencil size={17} strokeWidth={2.5} />
+          </button>
+        )}
         {onDelete && !confirming && (
           <button type="button" aria-label="Borrar partida" onClick={() => setConfirming(true)} className="-my-1.5 grid size-11 shrink-0 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-down">
             <Trash2 size={18} />
@@ -84,6 +94,40 @@ export function MatchRow({ match, player, number, delta, teammates = [], onDelet
           <p><strong className="font-sans font-extrabold uppercase">Rango:</strong> {rankLabel(match.rankIndex, match.pct)}</p>
           {match.note && <p><strong className="font-sans font-extrabold uppercase">Nota:</strong> {match.note}</p>}
         </div>
+      )}
+      {editing && onEdit && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setEditBusy(true)
+            setEditError(null)
+            try {
+              await onEdit(editKills, editPlacement)
+              setEditing(false)
+            } catch (err) {
+              setEditError((err as Error).message)
+            } finally {
+              setEditBusy(false)
+            }
+          }}
+          className="mt-3 ml-12 flex flex-wrap items-end gap-3 border-t border-ink pt-3"
+        >
+          <label className="flex flex-col gap-1 font-sans text-sm font-bold tracking-wide uppercase">
+            Eliminaciones
+            <input type="number" min={0} max={99} value={editKills} onChange={(e) => setEditKills(Number(e.target.value))} className="w-24 rounded-xl bg-paper-2 px-3 py-2 ring-1 ring-ink/50" />
+          </label>
+          <label className="flex flex-col gap-1 font-sans text-sm font-bold tracking-wide uppercase">
+            Lugar
+            <input type="number" min={1} max={100} value={editPlacement} onChange={(e) => setEditPlacement(Number(e.target.value))} className="w-24 rounded-xl bg-paper-2 px-3 py-2 ring-1 ring-ink/50" />
+          </label>
+          <button type="submit" disabled={editBusy} className="min-h-11 bg-ink px-4 font-sans font-extrabold tracking-wide text-paper uppercase disabled:opacity-50">
+            {editBusy ? 'Guardando…' : 'Guardar'}
+          </button>
+          <button type="button" onClick={() => setEditing(false)} className="min-h-11 px-4 font-sans font-bold tracking-wide uppercase ring-1 ring-ink/50">
+            Cancelar
+          </button>
+          {editError && <p role="alert" className="w-full text-sm text-down">{editError}</p>}
+        </form>
       )}
       {onDelete && confirming && (
         <div className="mt-3 ml-12 flex flex-wrap items-center gap-2 border-t border-down/50 pt-2">
