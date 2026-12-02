@@ -32,7 +32,13 @@ export function MatchRow({ match, player, number, delta, teammates = [], onDelet
                 <span className={win ? 'text-cota' : undefined}>{win ? 'Victoria' : `${match.placement}º lugar`}</span>
                 <span className="text-muted">·</span>
                 <span>
-                  {match.kills} {match.kills === 1 ? 'elim.' : 'elims.'}
+                  {synced ? (
+                    <span className="text-muted">— elims.</span>
+                  ) : (
+                    <>
+                      {match.kills} {match.kills === 1 ? 'elim.' : 'elims.'}
+                    </>
+                  )}
                 </span>
               </>
             )}
@@ -70,7 +76,7 @@ export function MatchRow({ match, player, number, delta, teammates = [], onDelet
       {expanded && (
         <div className="mt-3 ml-12 space-y-1 border-t border-ink pt-3 text-[0.95rem]">
           <p><strong className="font-sans font-extrabold uppercase">Lugar:</strong> {synced ? 'Sin registrar (rango sincronizado)' : win ? 'Victoria' : `${match.placement}º lugar`}</p>
-          <p><strong className="font-sans font-extrabold uppercase">Eliminaciones:</strong> {match.kills}</p>
+          <p><strong className="font-sans font-extrabold uppercase">Eliminaciones:</strong> {synced ? '— (la sincronización de rango no incluye eliminaciones)' : match.kills}</p>
           <p>
             <strong className="font-sans font-extrabold uppercase">Cómo jugó:</strong>{' '}
             {match.togetherGroup ? `En equipo con ${teammates.length > 0 ? teammates.join(', ') : 'otros corredores'}` : 'Solo'}
