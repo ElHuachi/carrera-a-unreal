@@ -172,6 +172,20 @@ export default function App() {
   const standings = new Map(stats.ranking.map((s) => [s.player.id, s.standing]))
   const enter = () => setWatching(false)
 
+  const syncNow = async () => {
+    try {
+      const r = await store.syncRanks()
+      if (!r.available) {
+        setToast('La sincronización con Fortnite no está disponible.')
+        return
+      }
+      if (store.mode === 'supabase') reload()
+      setToast(r.updated > 0 ? (r.updated === 1 ? 'Rango actualizado desde Fortnite' : `${r.updated} rangos actualizados desde Fortnite`) : 'Sin cambios desde Fortnite')
+    } catch (e) {
+      setToast(`No se pudo actualizar: ${(e as Error).message}`)
+    }
+  }
+
   const tabs: { id: View; label: string; icon: typeof Mountain }[] = [
     { id: 'race', label: 'Carrera', icon: Mountain },
     { id: 'history', label: 'Historial', icon: History },
@@ -205,7 +219,7 @@ export default function App() {
       </header>
 
       <main className="panel px-4 pt-7 pb-9 sm:px-8 sm:pt-9">
-        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} />}
+        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} onSync={syncNow} />}
         {view === 'log' && me && session && (
           <LogView
             snap={snap}

@@ -142,6 +142,7 @@ export function RaceView({
   onLog,
   onInvite,
   onEnter,
+  onSync,
 }: {
   snap: Snapshot
   stats: Stats
@@ -150,6 +151,7 @@ export function RaceView({
   onLog: () => void
   onInvite: () => void
   onEnter: () => void
+  onSync: () => Promise<void>
 }) {
   const { ranking } = stats
   const leader = ranking[0]
@@ -338,7 +340,17 @@ export function RaceView({
           <section className="double-rule space-y-1">
             <div className="flex items-baseline justify-between gap-3 pb-1">
               <h2 className="rubric text-[1.75rem]">Feed de partidas</h2>
-              <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">{recent.length} de {snap.matches.length}</span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onSync}
+                  aria-label="Actualizar rango y partidas desde Fortnite"
+                  className="flex min-h-11 items-center gap-1.5 px-2 font-sans text-sm font-extrabold tracking-wide text-ink uppercase hover:bg-paper-2"
+                >
+                  <RefreshCw size={16} strokeWidth={2.5} aria-hidden /> Actualizar
+                </button>
+                <span className="font-sans text-sm font-bold tracking-wide text-muted uppercase">{recent.length} de {snap.matches.length}</span>
+              </div>
             </div>
             <ul className="divide-y divide-ink/25">
               {recent.map((m) => {
