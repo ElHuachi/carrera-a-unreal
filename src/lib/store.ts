@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { COLOR_IDS, sameName, validPin } from './players'
 import { fetchEpicRank, syncedMatch } from './epic'
 import { fromLegacyRank, UNREAL } from './ranks'
+import { readCachedSeason } from './season'
 import { MAX_PLAYERS, type JoinInput, type Match, type NewMatch, type Player, type ProfileInput, type Race, type Session, type Snapshot } from './types'
 
 export interface Store {
@@ -299,7 +300,7 @@ function createLocalStore(): Store {
       const data = readLocal()
       for (const f of found) {
         const player = f && data.snap.players.find((p) => p.id === f.id)
-        const match = player ? syncedMatch(player, data.snap.matches, f.rank) : null
+        const match = player ? syncedMatch(player, data.snap.matches, f.rank, readCachedSeason()?.start ?? null) : null
         if (!match) continue
         data.snap.matches.push({ ...match, id: crypto.randomUUID(), createdBy: null })
         result.updated++

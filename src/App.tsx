@@ -5,6 +5,7 @@ import { byId, dorsal, jersey } from './lib/players'
 import { Bib } from './components/Bib'
 import { primaryButton } from './components/controls'
 import { SYNC_EVERY_MS } from './lib/epic'
+import { fetchSeason, readCachedSeason, SEASON_REFRESH_MS, type Season } from './lib/season'
 import { computeStats } from './lib/stats'
 import { readSession, store, writeSession } from './lib/store'
 import type { Session, Snapshot } from './lib/types'
@@ -96,7 +97,16 @@ export default function App() {
     }
   }, [linked, reload])
 
-  const stats = useMemo(() => (snap ? computeStats(snap) : null), [snap])
+  // Temporada de Ranked: al cambiar, la carrera vuelve a empezar (solo cuentan las partidas desde su inicio).
+  const [season, setSeason] = useState<Season | null>(readCachedSeason)
+  useEffect(() => {
+    const load = () => fetchSeason().then(setSeason, () => {})
+    load()
+    const id = setInterval(load, SEASON_REFRESH_MS)
+    return () => clearInterval(id)
+  }, [])
+
+  const stats = useMemo(() => (snap ? computeStats(snap, season?.start ?? null) : null), [snap, season])
   const me = snap && session ? (byId(snap.players, session.playerId) ?? null) : null
 
   // Si el organizador te ha quitado de la carrera, la sesión de este dispositivo ya no vale.
@@ -225,7 +235,7 @@ export default function App() {
       </header>
 
       <main className="panel px-4 pt-7 pb-9 sm:px-8 sm:pt-9">
-        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} onSync={syncNow} onEditMatch={editMatch} />}
+        {view === 'race' && <RaceView snap={snap} stats={stats} me={me} season={season} syncedAt={syncedAt} onLog={() => go('log')} onInvite={() => go('settings')} onEnter={enter} onSync={syncNow} onEditMatch={editMatch} />}
         {view === 'log' && me && session && (
           <LogView
             snap={snap}

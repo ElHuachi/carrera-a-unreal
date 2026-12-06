@@ -18,14 +18,16 @@ export async function fetchEpicRank(epicName: string): Promise<EpicRank> {
  * Si el rango que dice Fortnite es más nuevo que lo último registrado y es distinto, regresa la partida
  * "sincronizada" que hay que guardar. Si no hay nada nuevo, regresa null.
  */
-export function syncedMatch(player: Player, matches: Match[], rank: EpicRank['rank']): NewMatch | null {
+export function syncedMatch(player: Player, matches: Match[], rank: EpicRank['rank'], seasonStart: string | null = null): NewMatch | null {
   if (!rank) return null
   const own = sortByDate(matches.filter((m) => m.playerId === player.id))
   const last = own[own.length - 1]
   const current = last ? { at: last.playedAt, rankIndex: last.rankIndex, pct: last.pct } : { at: null, rankIndex: player.startRank, pct: player.startPct }
   const newer = !current.at || new Date(rank.updatedAt) > new Date(current.at)
   const changed = rank.rankIndex !== current.rankIndex || rank.pct !== current.pct
-  if (!newer || !changed) return null
+  // Primer dato de una temporada nueva: se guarda aunque coincida con el último de la pasada.
+  const firstOfSeason = !!seasonStart && (!current.at || Date.parse(current.at) < Date.parse(seasonStart))
+  if (!newer || (!changed && !firstOfSeason)) return null
   return {
     playerId: player.id,
     playedAt: rank.updatedAt,

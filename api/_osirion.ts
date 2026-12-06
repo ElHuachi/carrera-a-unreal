@@ -72,6 +72,40 @@ export async function fetchRank(accountId: string): Promise<RankResult | null> {
   return null
 }
 
+export interface SeasonInfo {
+  id: string
+  name: string
+  /** Inicio de la temporada de Ranked (ISO). Las partidas anteriores son de la temporada pasada. */
+  start: string
+  end: string | null
+}
+
+interface ModesResponse {
+  modes?: { rankingType: string; seasons?: { seasonId: string; seasonNameShort?: string; seasonStart: string; seasonEnd?: string | null }[] }[]
+}
+
+// La temporada cambia pocas veces al año: la guardamos una hora en memoria del servidor.
+let seasonCache: { at: number; value: SeasonInfo } | null = null
+
+/** Temporada de Ranked que está corriendo ahora (la del modo de Batalla campal). */
+export async function currentSeason(): Promise<SeasonInfo> {
+  if (seasonCache && Date.now() - seasonCache.at < 3_600_000) return seasonCache.value
+  const data = await getJson<ModesResponse>('/v1/ranked/modes?lang=es-419')
+  const seasons = data.modes?.find((m) => m.rankingType === MODES[0])?.seasons ?? []
+  const now = Date.now()
+  const live = seasons.find((x) => new Date(x.seasonStart).getTime() <= now && (!x.seasonEnd || now < new Date(x.seasonEnd).getTime()))
+  const pick = live ?? [...seasons].sort((a, b) => a.seasonStart.localeCompare(b.seasonStart)).filter((x) => new Date(x.seasonStart).getTime() <= now).pop()
+  if (!pick) throw new HttpError(502, 'Osirion no dijo qué temporada está corriendo.')
+  const value: SeasonInfo = {
+    id: pick.seasonId,
+    name: (pick.seasonNameShort ?? `Temporada ${pick.seasonId}`).replace(/:{2,}/g, ':'),
+    start: pick.seasonStart,
+    end: pick.seasonEnd ?? null,
+  }
+  seasonCache = { at: Date.now(), value }
+  return value
+}
+
 export async function rankByName(displayName: string): Promise<PlayerRank> {
   const account = await lookupAccount(displayName)
   return { ...account, rank: await fetchRank(account.accountId) }

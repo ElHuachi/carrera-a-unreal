@@ -7,6 +7,7 @@ import { RankLadder } from '../components/RankLadder'
 import { MatchRow } from '../components/MatchRow'
 import { describeDelta, formatDistance, rankLabel, RANKS, sortByDate, UNREAL } from '../lib/ranks'
 import { byId, dorsal, jersey } from '../lib/players'
+import type { Season } from '../lib/season'
 import type { Stats } from '../lib/stats'
 import { MAX_PLAYERS, type Match, type Player, type Snapshot } from '../lib/types'
 import type { ReactNode } from 'react'
@@ -138,6 +139,7 @@ export function RaceView({
   snap,
   stats,
   me,
+  season,
   syncedAt,
   onLog,
   onInvite,
@@ -148,6 +150,7 @@ export function RaceView({
   snap: Snapshot
   stats: Stats
   me: Player | null
+  season: Season | null
   syncedAt: number | null
   onLog: () => void
   onInvite: () => void
@@ -157,11 +160,14 @@ export function RaceView({
 }) {
   const { ranking } = stats
   const leader = ranking[0]
-  const second = ranking[1]
+  // El segundo lugar es el siguiente que ya jugó esta temporada (los que no han jugado no cuentan como rivales todavía).
+  const second = ranking.slice(1).find((s) => !s.waiting)
   const tiedTop = ranking.filter((s) => s.position === 1)
   const winner = ranking.find((s) => s.standing.rankIndex >= UNREAL)
   const milestonePlayers = ranking.filter((s) => s.standing.rankIndex >= 12 && s.standing.rankIndex < UNREAL)
-  const started = snap.matches.length > 0
+  // Solo cuentan las partidas de la temporada actual: al cambiar de temporada, la carrera vuelve a empezar.
+  const started = stats.seasonMatches.length > 0
+  const newSeason = !started && snap.matches.length > 0 && !!season
   const mine = me ? stats.byPlayer.get(me.id) : undefined
   const left = daysLeft(snap.race.seasonEnd)
   const [feedLimit, setFeedLimit] = useState(10)
@@ -183,6 +189,9 @@ export function RaceView({
       </>
     )
     explain = 'Se acabó la carrera. Pueden seguir registrando partidas si quieren.'
+  } else if (newSeason) {
+    headline = <>Arrancó la temporada {season!.name.replace(/^C\d+T\d+:\s*/, '')}</>
+    explain = 'Fortnite reinició el Ranked, así que la carrera vuelve a empezar: todos salen de Bronce I. En cuanto alguien juegue su primera partida de Ranked, su barra empieza a subir. Las partidas de la temporada pasada siguen en el historial.'
   } else if (!started || !leader) {
     headline = <>La carrera todavía no arranca</>
     explain = `Hay ${snap.players.length} de ${MAX_PLAYERS} corredores inscritos. En cuanto alguien registre una partida, la subida empieza a dibujarse en la montaña.`
@@ -201,7 +210,9 @@ export function RaceView({
   }
 
   let mineLine: string | null = null
-  if (started && mine && !winner) {
+  if (started && mine && !winner && mine.waiting) {
+    mineLine = 'Todavía no juegas Ranked esta temporada: tu barra empieza a subir con tu primera partida.'
+  } else if (started && mine && !winner) {
     mineLine =
       mine.position === 1
         ? tiedTop.length > 1
@@ -211,6 +222,7 @@ export function RaceView({
   }
 
   const seasonLines: ReactNode[] = []
+  if (season) seasonLines.push(`Temporada ${season.name} · desde el ${new Date(season.start).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}`)
   if (left !== null) {
     if (left === 0) seasonLines.push('Hoy es el último día de la temporada.')
     else seasonLines.push(<>Quedan <Countdown seasonEnd={snap.race.seasonEnd} /> de temporada.</>)
@@ -235,7 +247,7 @@ export function RaceView({
         )}
       </section>
 
-      {!started && <FirstSteps snap={snap} me={me} onLog={onLog} onInvite={onInvite} onEnter={onEnter} />}
+      {!started && !newSeason && <FirstSteps snap={snap} me={me} onLog={onLog} onInvite={onInvite} onEnter={onEnter} />}
 
       {milestonePlayers.length > 0 && !winner && (
         <section className="double-rule space-y-2 bg-cota/10 p-4">
@@ -278,8 +290,8 @@ export function RaceView({
             const lead = s.position === 1 && started && tiedTop.length === 1
             return (
               <li key={s.player.id} className={`flex gap-3 py-4 ${isMe ? 'bg-paper-2 shadow-[-12px_0_0_0_var(--color-paper-2),12px_0_0_0_var(--color-paper-2)]' : ''}`}>
-                <span className="w-7 shrink-0 pt-0.5 text-right font-display text-[2.1rem] leading-none font-black" aria-label={`Lugar ${s.position}`}>
-                  {s.position}
+                <span className="w-7 shrink-0 pt-0.5 text-right font-display text-[2.1rem] leading-none font-black" aria-label={s.waiting ? 'Sin lugar todavía' : `Lugar ${s.position}`}>
+                  {s.waiting ? '–' : s.position}
                 </span>
                 <Bib player={s.player} number={num(s.player)} ring={isMe} pulse={s.todayDelta > 0} />
                 <div className="min-w-0 flex-1 space-y-2">
@@ -291,12 +303,18 @@ export function RaceView({
                         {s.player.isOrganizer && <Crown size={14} strokeWidth={2.5} aria-label="organizador" className="text-muted" />}
                       </p>
                       <p className="mt-1 font-sans text-base leading-none font-bold tracking-wide text-ink/80 uppercase">
-                        {rank.name}
-                        {s.standing.rankIndex < UNREAL && <span className="text-muted"> · {s.standing.pct}%</span>}
+                        {s.waiting ? (
+                          <span className="text-muted">Sin jugar esta temporada</span>
+                        ) : (
+                          <>
+                            {rank.name}
+                            {s.standing.rankIndex < UNREAL && <span className="text-muted"> · {s.standing.pct}%</span>}
+                          </>
+                        )}
                       </p>
                     </div>
                     <p className={`shrink-0 text-right font-display text-[1.4rem] leading-none font-extrabold uppercase ${lead ? 'text-cota' : ''}`}>
-                      {lead ? 'Líder' : s.behindLeader > 0 ? gapLabel(s.behindLeader) : started ? 'Empate' : '—'}
+                      {s.waiting ? <span className="text-muted">—</span> : lead ? 'Líder' : s.behindLeader > 0 ? gapLabel(s.behindLeader) : started ? 'Empate' : '—'}
                     </p>
                   </div>
                   {s.standing.rankIndex < UNREAL && (
@@ -325,7 +343,7 @@ export function RaceView({
                         <Flame size={14} strokeWidth={2.5} aria-hidden className="text-cota" /> {s.streak} seguidas subiendo
                       </span>
                     )}
-                    {prevPlayer && gapToNext > 0 && (
+                    {prevPlayer && gapToNext > 0 && !s.waiting && (
                       <span className="ml-2 font-sans font-bold tracking-wide text-ink uppercase">
                         · a {formatDistance(gapToNext)} de {prevPlayer.player.name}
                       </span>

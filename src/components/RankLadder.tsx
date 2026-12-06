@@ -73,12 +73,12 @@ export function RankLadder({ ranking, meId }: { ranking: PlayerStats[]; meId: st
             <li key={s.player.id} className="space-y-1">
               <div className="flex items-baseline justify-between gap-3 font-sans leading-none">
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="font-display text-lg font-black text-muted">{s.position}º</span>
+                  <span className="font-display text-lg font-black text-muted">{s.waiting ? '–' : `${s.position}º`}</span>
                   <span className="truncate text-lg font-extrabold uppercase">{s.player.name}</span>
                   {isMe && <span className="text-sm font-bold text-muted uppercase">(tú)</span>}
                 </span>
                 <span className="shrink-0 text-[0.95rem] font-bold tracking-wide uppercase" style={{ color: unreal ? '#7c22d6' : undefined }}>
-                  {unreal ? 'Unreal' : `${RANKS[s.standing.rankIndex].name} · ${s.standing.pct}%`}
+                  {unreal ? 'Unreal' : s.waiting ? <span className="text-muted">Sin jugar aún</span> : `${RANKS[s.standing.rankIndex].name} · ${s.standing.pct}%`}
                 </span>
               </div>
               <Track me={isMe}>

@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
-import { fetchRank, HttpError, lookupAccount, rankByName } from './_osirion.js'
+import { currentSeason, fetchRank, HttpError, lookupAccount, rankByName } from './_osirion.js'
 
 /**
  * /api/sincronizar
  *   GET  ?usuario=NombreDeEpic → rango actual de esa cuenta (para comprobar el usuario en Ajustes y para el modo local).
+ *   GET  ?temporada            → la temporada de Ranked que está corriendo (nombre, inicio y fin).
  *   POST                       → con Supabase: consulta el rango de todos los corredores que tienen usuario de Epic
  *                                y, si cambió, guarda una partida "sincronizada" con el rango nuevo.
  * El POST usa la service role key (SUPABASE_SERVICE_ROLE_KEY), que solo vive en el servidor de Vercel:
@@ -21,7 +22,15 @@ const json = (body: unknown, status = 200) =>
 const fail = (e: unknown) => (e instanceof HttpError ? json({ error: e.message }, e.status) : json({ error: 'No se pudo consultar el rango.' }, 500))
 
 export async function GET(request: Request): Promise<Response> {
-  const name = new URL(request.url).searchParams.get('usuario')?.trim() ?? ''
+  const params = new URL(request.url).searchParams
+  if (params.has('temporada')) {
+    try {
+      return json(await currentSeason())
+    } catch (e) {
+      return fail(e)
+    }
+  }
+  const name = params.get('usuario')?.trim() ?? ''
   if (name.length < 3 || name.length > 32) return json({ error: 'Escribe tu usuario de Epic (de 3 a 32 caracteres).' }, 400)
   try {
     return json(await rankByName(name))
@@ -68,6 +77,9 @@ export async function POST(): Promise<Response> {
   const players = await db.from('players').select('id, epic_name, epic_account_id, start_rank, start_pct').not('epic_name', 'is', null)
   if (players.error) return json({ error: players.error.message }, 500)
 
+  // Si Osirion no responde la temporada, seguimos igual: solo se pierde el caso de rango repetido entre temporadas.
+  const seasonStart = await currentSeason().then((x) => new Date(x.start).getTime(), () => null)
+
   const results: { playerId: string; status: 'actualizado' | 'igual' | 'sin-ranked' | 'error'; message?: string }[] = []
   for (const p of (players.data ?? []) as PlayerRow[]) {
     try {
@@ -86,7 +98,9 @@ export async function POST(): Promise<Response> {
       const current = last.data ?? { played_at: null, rank_index: p.start_rank, pct: p.start_pct }
       const newer = !current.played_at || new Date(rank.updatedAt) > new Date(current.played_at)
       const changed = rank.rankIndex !== current.rank_index || rank.pct !== current.pct
-      if (!newer || !changed) {
+      // Primer dato de una temporada nueva: se guarda aunque coincida con el último de la pasada.
+      const firstOfSeason = seasonStart !== null && (!current.played_at || new Date(current.played_at).getTime() < seasonStart)
+      if (!newer || (!changed && !firstOfSeason)) {
         results.push({ playerId: p.id, status: 'igual' })
         continue
       }

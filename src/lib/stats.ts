@@ -1,4 +1,4 @@
-import { deltas, formatDistance, MAX_SCORE, sortByDate, standingOf, type Standing } from './ranks'
+import { deltas, formatDistance, inSeason, MAX_SCORE, sortByDate, standingOf, type Standing } from './ranks'
 import type { Match, Player, Snapshot } from './types'
 
 export function isToday(iso: string): boolean {
@@ -15,16 +15,23 @@ export interface PlayerStats {
   toGoal: string
   position: number
   behindLeader: number
+  /** Ya estaba en la carrera, pero todavía no juega Ranked en la temporada nueva. */
+  waiting: boolean
 }
 
-export function computeStats(snap: Snapshot) {
-  const d = deltas(snap.players, snap.matches)
+/**
+ * seasonStart: inicio de la temporada de Ranked actual (ISO). Solo cuentan las partidas desde ahí:
+ * al cambiar de temporada todos vuelven a empezar. Sin fecha, cuentan todas (comportamiento de antes).
+ */
+export function computeStats(snap: Snapshot, seasonStart: string | null = null) {
+  const d = deltas(snap.players, snap.matches, seasonStart)
+  const seasonMatches = snap.matches.filter((m) => inSeason(m, seasonStart))
   const list: PlayerStats[] = snap.players.map((player) => {
-    const own = sortByDate(snap.matches.filter((m) => m.playerId === player.id))
+    const own = sortByDate(seasonMatches.filter((m) => m.playerId === player.id))
     const todays = own.filter((m) => isToday(m.playedAt))
     let streak = 0
     for (let i = own.length - 1; i >= 0 && (d.get(own[i].id) ?? 0) > 0; i--) streak++
-    const standing = standingOf(player, snap.matches)
+    const standing = standingOf(player, snap.matches, seasonStart)
     return {
       player,
       standing,
@@ -35,6 +42,7 @@ export function computeStats(snap: Snapshot) {
       toGoal: formatDistance(MAX_SCORE - standing.score),
       position: 0,
       behindLeader: 0,
+      waiting: !!seasonStart && !standing.played && Date.parse(player.createdAt) < Date.parse(seasonStart),
     }
   })
 
@@ -48,7 +56,7 @@ export function computeStats(snap: Snapshot) {
   })
 
   const byPlayer = new Map(list.map((s) => [s.player.id, s]))
-  return { deltas: d, ranking: list, byPlayer }
+  return { deltas: d, ranking: list, byPlayer, seasonMatches, seasonStart }
 }
 
 export type Stats = ReturnType<typeof computeStats>

@@ -28,26 +28,48 @@ export interface Standing {
   rankIndex: number
   pct: number
   score: number
+  /** false: todavía no juega Ranked en esta temporada (va en el punto de salida). */
+  played: boolean
 }
 
 export function sortByDate(matches: Match[]): Match[] {
   return [...matches].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
 }
 
-export function standingOf(player: Player, matches: Match[]): Standing {
-  const own = sortByDate(matches.filter((m) => m.playerId === player.id))
+/** ¿La partida es de la temporada actual? Sin fecha de inicio, todas cuentan. */
+// Supabase y Osirion escriben las fechas distinto (+00:00 / .000Z): se comparan como fechas, no como texto.
+export const inSeason = (m: Pick<Match, 'playedAt'>, seasonStart: string | null) => !seasonStart || Date.parse(m.playedAt) >= Date.parse(seasonStart)
+
+/**
+ * Punto de salida de un corredor en la temporada actual. Fortnite reinicia el Ranked en cada temporada:
+ * quien ya estaba en la carrera antes de que empezara sale otra vez de Bronce I. Quien se unió ya empezada
+ * la temporada sale del rango que puso al unirse.
+ */
+export function seasonBase(player: Player, seasonStart: string | null): { rankIndex: number; pct: number } {
+  if (seasonStart && Date.parse(player.createdAt) < Date.parse(seasonStart)) return { rankIndex: 0, pct: 0 }
+  return { rankIndex: player.startRank, pct: player.startPct }
+}
+
+export function standingOf(player: Player, matches: Match[], seasonStart: string | null = null): Standing {
+  const own = sortByDate(matches.filter((m) => m.playerId === player.id && inSeason(m, seasonStart)))
   const last = own[own.length - 1]
-  const rankIndex = last ? last.rankIndex : player.startRank
-  const pct = last ? last.pct : player.startPct
-  return { rankIndex, pct, score: score(rankIndex, pct) }
+  const { rankIndex, pct } = last ?? seasonBase(player, seasonStart)
+  return { rankIndex, pct, score: score(rankIndex, pct), played: !!last }
 }
 
 // Cambio de puntuación de cada partida respecto a la anterior del mismo jugador.
-export function deltas(players: Player[], matches: Match[]): Map<string, number> {
+// La primera partida de una temporada se compara con el punto de salida de esa temporada, no con la última de la pasada.
+export function deltas(players: Player[], matches: Match[], seasonStart: string | null = null): Map<string, number> {
   const result = new Map<string, number>()
   for (const p of players) {
     let prev = score(p.startRank, p.startPct)
+    let crossed = false
     for (const m of sortByDate(matches.filter((x) => x.playerId === p.id))) {
+      if (!crossed && seasonStart && inSeason(m, seasonStart)) {
+        crossed = true
+        const base = seasonBase(p, seasonStart)
+        prev = score(base.rankIndex, base.pct)
+      }
       const s = score(m.rankIndex, m.pct)
       result.set(m.id, s - prev)
       prev = s
